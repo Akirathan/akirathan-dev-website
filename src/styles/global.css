@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/baloo-2';
 @import '@fontsource-variable/montserrat';
+@import '@fontsource-variable/montserrat/wght-italic.css';
 @plugin '@tailwindcss/typography';
 
 @theme {

@@ -25,7 +25,7 @@ const { href, title, eyebrow, meta, bullets, cta = 'Read more', wireSide } = Ast
   {eyebrow && <p class="text-xs font-medium tracking-widest text-accent uppercase">{eyebrow}</p>}
   <h3 class="mt-1 text-2xl font-semibold tracking-tight">{title}</h3>
   {meta && <p class="mt-1 text-sm text-muted">{meta}</p>}
-  <ul class="mt-4 flex-1 space-y-2 text-sm leading-relaxed text-paper/80">
+  <ul class="mt-4 flex-1 space-y-2 text-sm leading-relaxed text-paper">
     {bullets.map((b) => (
       <li class="flex gap-2">
         <span class="mt-2 size-1.5 shrink-0 rounded-full bg-accent-dim" />
