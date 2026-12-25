@@ -68,3 +68,28 @@ This solution has many advantages:
 - You have full control over the reads and modifications.
 - You have full access to the logs.
 
+## Migration to headless
+EDIT: The following section was written in 12/2026 after re-evaluating headless options of Shopify.
+
+Prior to October 2026, [Shopify](???)'s headless option only supported  React.
+Basically, it was built on top of NextJS.
+I was hesitant, I didn't want every single page to be hydrated with the whole React runtime.
+With a custom [Liquid theme](???), there is already so much unnecessary Javascript loaded.
+You also have no control over the various 3rd party scripts - you don't choose how and when they are loaded.
+In October 2026, Shopify released version [Fall 2026](???) and as part of that release, there was a big change in supported headless options.
+Now, you don't have to build your whole frontend with React, you can use [Astro](???) with [astro-hydrogen](???) - Shopify's adapter for the headless storefront hosting.
+For me, that was a no-brainer and I started to switch the whole e-commerce from custom [Liquid theme](???) to a headless store build in [Astro](???).
+The final result was better than I expected - the overall amount of downloaded scripts on all the sites droped by 70%, as well as the amount of requests that dropped by roughly the same amount.
+The user experience while browsing the sites was so much better.
+I was also surprised that the overall web performance can have a major impact on the performance of the e-commerce from the business perspective - no more quick backs or rage clicks.
+I knew that the impact is non-zero, but I didn't expect how big of an impact that would be.
+Having the complete control over what gets loaded and when is a major advantage.
+
+The performance was not the only improvement.
+As compared to Liquid-based themes, developing an Astro-based headless storefront is much easier:
+- No more mixing of source and built artifacts.
+- No more congestion between multiple agents working in multiple worktrees.
+- Actual E2E tests with playwright run conveniently with simple `npm run test`.
+- Much better IDE integration.
+- Full control over loading of 3rd party scripts.
+
