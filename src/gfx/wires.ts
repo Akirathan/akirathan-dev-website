@@ -105,8 +105,8 @@ export const BACKGROUND_LOOK: WiresLook = {
   speed: { min: 0.22, max: 0.3 },
   pause: { min: 2, max: 7 },
   laneStagger: 0.006,
-  opacity: { wire: 0.07, pulseLine: 0.2, pulseGlow: 0.2 },
-  spotlight: { radius: 0.4, opacity: 0.3 },
+  opacity: { wire: 0.05, pulseLine: 0.2, pulseGlow: 0.2 },
+  spotlight: { radius: 0.4, opacity: 0.19 },
   grey: { r: 0.3, g: 0.31, b: 0.35 },
   pulseWhiteness: 0.2,
 };
