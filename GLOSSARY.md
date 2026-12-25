@@ -51,6 +51,10 @@ _Avoid_: Tag, badge, pill
 The long text about one skill, on its own page.
 _Avoid_: Skill note, note, skill page
 
+**Category list**:
+The list of all categories on the skills page, with one link for each category.
+_Avoid_: Category bar, category nav, tabs
+
 ### Visuals
 
 **Stage**:
