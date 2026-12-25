@@ -1,0 +1,21 @@
+---
+tagline: Artifact-based, language-aware build system with rich caching
+draft: true
+---
+
+In [Enso](???), as a monorepo, we tried to migrate our custom build scripts to Bazel.
+The idea was clear: with the Bazel shared cache, we could save dozens of hours on the CI.
+
+As opposed to [Gradle](???) and [sbt](???), Bazel is what I like to call an *artifact-based* build system.
+Each *artifact* has strictly pre-declared inputs and outputs.
+This is the biggest differece with the task-based build system, where a task does not have to declar its inputs and outputs.
+Declaring inputs and outputs can be difficult, but the advantage is massive - Bazel knows exactly which artifact needs to be rebuild, and which can stay.
+
+In theory, Bazel looks great: having a great (and even distributed) artifact cache, hermetic builds, being framework aware and extensible...
+But in pracice, working with Bazel can be a real PITA.
+Trying to figure out how to configure Bazel's toolchain so that the Native Image build of [Enso](???) works was very frustrating.
+
+## Pain points of Bazel
+
+- Lack of documentation and examples.
+- IDE integration is not as mature as, e.g., [Graddle](???).
