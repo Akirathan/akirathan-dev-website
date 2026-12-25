@@ -32,3 +32,23 @@ _Avoid_: Display font, title font
 **Nav bar**:
 The bar at the top of each page that holds the site name and the main navigation items.
 _Avoid_: Header, navbar, top bar, menu
+
+### Skills
+
+**Skill card**:
+A skill on the skills page, with its icon, its expertise meter, and the work that used it.
+_Avoid_: Skill tile, skill box
+
+**Skill chip**:
+A skill as a small label on the other pages.
+_Avoid_: Tag, badge, pill
+
+**Skill article**:
+The long text about one skill, on its own page.
+_Avoid_: Skill note, note, skill page
+
+### Visuals
+
+**CPU**:
+The 3D model of a processor package, seen from above.
+_Avoid_: Chip, processor, package
