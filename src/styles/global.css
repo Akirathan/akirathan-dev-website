@@ -11,7 +11,7 @@
   /* Dark, slightly blue base. Text is warm off-white. Accent is a muted sage green. */
   --color-ink: oklch(0.17 0.015 260);
   --color-ink-soft: oklch(0.22 0.018 260);
-  --color-paper: oklch(0.94 0.01 90);
+  --color-paper: oklch(0.961 0.008 91.483);
   --color-muted: oklch(0.72 0.012 260);
   --color-subtle: oklch(0.68 0.03 200);
   --color-accent: oklch(0.8 0.09 150);
