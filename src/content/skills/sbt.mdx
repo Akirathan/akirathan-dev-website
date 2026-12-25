@@ -3,8 +3,8 @@ tagline: A task-based build system mostly used for Scala projects.
 draft: true
 ---
 
-A *task-based* build system mostly used for Scala projects.
-By *task-based*, I mean that the project consists of *tasks* declared in a custom DSL built on top of Scala, where `sbt` automagically figures out the dependencies between those tasks.
+A _task-based_ build system mostly used for Scala projects.
+By _task-based_, I mean that the project consists of _tasks_ declared in a custom DSL built on top of Scala, where `sbt` automagically figures out the dependencies between those tasks.
 In principle, it is very similar to [Gradle](https://gradle.org/).
 Tasks are a natural way to represent a build, and having a DSL built with Scala means you should get IDE completions for the project settings, so what is there not to like?
 In theory, nothing.
@@ -23,13 +23,15 @@ This means that if your project works with Java modules in any way, you have to 
 In the end, I implemented a bunch of `sbt` plugins:
 
 ### [JPMSPlugin](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/JPMSPlugin.scala)
+
 Handles all the Java module related command line options:
+
 - Builds `--module-path` cmdline option based on the module dependencies.
-- Allows to compile *mixed* Java/Scala projects into modular JARs by compiling `module-info.java` as a standalone source.
+- Allows to compile _mixed_ Java/Scala projects into modular JARs by compiling `module-info.java` as a standalone source.
 - Helps with constructing other cmdline options like `--patch-module` for unit tests.
 
-
 ### [BazelSupport](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/BazelSupport.scala)
+
 Supports running `sbt` from within `bazel`.
 Migrating non-trivially sized projects to a different build tool is always a big task that should be cut into parts as independent as possible.
 We got to a moment when some parts of the build were already migrated to Bazel - big chunk of the frontend and the native Rust parser of the language, which is a dependency for the Java/Scala part.
@@ -38,15 +40,13 @@ This cannot be done anymore, since `sbt` itself runs as a subprocess of `bazel`,
 This plugin simply scans some system properties to determine whether it was called from `bazel`, and if so, takes the already built dependencies from the system props instead of compiling them itself.
 
 ### [JarExtractPlugin](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/JarExtractPlugin.scala)
+
 Extracts files from JAR archives.
 Some dependencies bundle native libraries for all platforms in their JAR archives.
 This plugin can, e.g., throw away unrelated native libraries from that JAR archive.
-
 
 ## Biggest pain points
 
 - Extremely slow to reload and resource hungry. Loading a medium size build like [Enso](/work/enso) can take up to 10 seconds on MacBook Pro M4 and consume as much as 4 GBs of memory. I can't imagine having multiple agents running their own sbts in different worktrees and still keeping the laptop usable.
 - As opposed to [Gradle](https://gradle.org/) the entire ecosystem along with the documentation is not as mature.
 - When developing custom tasks, it is very easy to implement caching incorrectly. It is difficult to figure out that you have broken caching, it can take many days before you figure it out. For example, in Bazel, you almost cannot break caching.
-
-

@@ -111,6 +111,7 @@ the pins as one instanced mesh. The `CAD` constant there mirrors the feature's d
 
 This section documents how an agent should interact with the content (text) provided by Pavel.
 Relevant files:
+
 - Pretty much all `*.mdx` and `*.md` files.
   - With the obvious exception of `CLAUDE.md`.
 - Other source files that contain text (not code) provided by Pavel.
@@ -118,13 +119,13 @@ Relevant files:
 One of the promises of this project is that **vast majority, if not all, text was created by Pavel
 from his own experiences and opinions**.
 Unless told otherwise, an agent can only:
+
 - Fix typos and grammar.
 - Reword sentences and paragraphs if the text retains its meaning.
 - An agent can, for example, split a sentence into multiple sentences, or vice versa, if the underlying meaning is retained.
 
 Whenever making changes to the text content, you can commit, but ensure that the commit contains
 "Co-Authored by Claude". I want all the AI text changes to be traceable.
-
 
 ## Conventions
 

@@ -6,8 +6,8 @@ draft: true
 In [Enso](???), as a monorepo, we tried to migrate our custom build scripts to Bazel.
 The idea was clear: with the Bazel shared cache, we could save dozens of hours on the CI.
 
-As opposed to [Gradle](???) and [sbt](???), Bazel is what I like to call an *artifact-based* build system.
-Each *artifact* has strictly pre-declared inputs and outputs.
+As opposed to [Gradle](???) and [sbt](???), Bazel is what I like to call an _artifact-based_ build system.
+Each _artifact_ has strictly pre-declared inputs and outputs.
 This is the biggest differece with the task-based build system, where a task does not have to declar its inputs and outputs.
 Declaring inputs and outputs can be difficult, but the advantage is massive - Bazel knows exactly which artifact needs to be rebuild, and which can stay.
 

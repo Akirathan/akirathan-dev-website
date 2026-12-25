@@ -14,23 +14,26 @@ The fact that they are charging roughly the same price as Shopify for like 15% o
 
 For starters, I was surprised by the amount of possible customizations to the frontend of your store.
 For a normal, non SW engineer, user, there are dozens of high quality themes (both free and paid) with a lot of customization options.
-On top of that, you can create your own UI blocks with the help of Shopify's built-in AI *sidekick*.
+On top of that, you can create your own UI blocks with the help of Shopify's built-in AI _sidekick_.
 For an SW engineer, it is even better.
 You can create your own theme from scratch using the [Liquid](???) templating language, and connect it to a GH repo so that you don't even have to care about deployment -
 a push to a particular branch just deploys.
 Shopify even supports a [headless](https://shopify.dev/docs/storefronts/headless/overview) deployment: You can create the entire store via [Hydrogen](??) (a headless toolkit with optional React or Vue bindings) or with your own stack using just the Client API.
 I have initially considered the headless way, but discarded it because:
+
 - Liquid seemed to fulfill all my requirements.
 - Shopify apps (plugins from their marketplace) do not work on headless stores.
 
 ## Customizing frontend
-As mentioned earlier, I like Shopify because it lets you customize *almost* the entire UI.
+
+As mentioned earlier, I like Shopify because it lets you customize _almost_ the entire UI.
 The only exception is the [Checkout page](??) and the [Account page](??).
 You cannot change the structure of those pages, you can only add custom application blocks there.
 And the blocks are [sandboxed](???), which seems reasonable from the safety perspective.
 Moreover, you can only add custom application blocks to the checkout page if you are Shopify Plus subscriber ($ 2.5k per month).
 
 ### Liquid
+
 [Liquid](???) is a custom templating language developed by Shopify.
 It uses mustache syntax and its filter functions are obviously inspired by Ruby.
 
@@ -43,18 +46,22 @@ One big downside is that if you run `shopify theme dev` from multiple worktrees,
 So if you have multiple agents running in multiple worktrees, expect some clashes.
 
 ### VueJS embeddings
+
 For more interactive parts of the website, I have decided to use embedded [VueJS](???) applications.
 The alternatives were [ReactJS](???) and [Lit](???) (lightweight components based on [Web components](???)).
+
 - The base VueJS runtime is smaller than ReactJS.
 - I simply prefer VueJS to ReactJS.
 - I find Lit's syntax and semantics more complex than Vue components.
 
-Of course, you have to be careful to properly *lazy load* all those VueJS applications.
+Of course, you have to be careful to properly _lazy load_ all those VueJS applications.
 
 ## Customizing backend
+
 Pretty much the only way how to customize the behavior of the backend is via [Shopify Flow](???).
 It is not bad, but it has its disadvantages:
-- The *workflows* (functions in Flow) cannot be accessed via API - so you are not able to modify them with your own agents.
+
+- The _workflows_ (functions in Flow) cannot be accessed via API - so you are not able to modify them with your own agents.
 - There is no central log of all the workflow runs. If you are debugging what wen wrong, you have to click through each failed workflow run.
 
 Luckily, there is still the [Admin GraphQL API](???) and [webhooks](???).
@@ -64,14 +71,16 @@ The companion app simply receives various webhooks from Shopify, like order crea
 and does various modifications on Shopify's objects in reaction - adding some [metafields](???) to orders,
 changing product variants, etc.
 This solution has many advantages:
+
 - Pretty simple - you just need Admin API access and webhooks.
 - You have full control over the reads and modifications.
 - You have full access to the logs.
 
 ## Migration to headless
+
 EDIT: The following section was written in 12/2026 after re-evaluating headless options of Shopify.
 
-Prior to October 2026, [Shopify](???)'s headless option only supported  React.
+Prior to October 2026, [Shopify](???)'s headless option only supported React.
 Basically, it was built on top of NextJS.
 I was hesitant, I didn't want every single page to be hydrated with the whole React runtime.
 With a custom [Liquid theme](???), there is already so much unnecessary Javascript loaded.
@@ -87,9 +96,9 @@ Having the complete control over what gets loaded and when is a major advantage.
 
 The performance was not the only improvement.
 As compared to Liquid-based themes, developing an Astro-based headless storefront is much easier:
+
 - No more mixing of source and built artifacts.
 - No more congestion between multiple agents working in multiple worktrees.
 - Actual E2E tests with playwright run conveniently with simple `npm run test`.
 - Much better IDE integration.
 - Full control over loading of 3rd party scripts.
-
