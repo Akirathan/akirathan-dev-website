@@ -1,0 +1,165 @@
+---
+// Temporary page for issue 13: compares candidates for the body font. Delete before the merge.
+import '@fontsource-variable/montserrat/wght-italic.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/inter/wght-italic.css';
+import '@fontsource-variable/source-sans-3';
+import '@fontsource-variable/source-sans-3/wght-italic.css';
+import '@fontsource-variable/ibm-plex-sans';
+import '@fontsource-variable/ibm-plex-sans/wght-italic.css';
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SkillChip from '../components/SkillChip.astro';
+import { skillByLabel } from '../data/skills';
+
+const fonts = [
+  { id: 'montserrat', label: 'Montserrat (now)' },
+  { id: 'inter', label: 'Inter' },
+  { id: 'source-sans', label: 'Source Sans 3' },
+  { id: 'plex', label: 'IBM Plex Sans' },
+  { id: 'system', label: 'System stack' },
+];
+const sizes = [18, 16];
+
+const entry = await getEntry('experience', 'enso');
+if (!entry) {
+  throw new Error('font-test: the experience entry "enso" does not exist');
+}
+const { Content } = await render(entry);
+const { company, role, period, location, tags, summary } = entry.data;
+const skills = tags.map(skillByLabel);
+const radio =
+  'cursor-pointer rounded-full border border-paper/20 px-3 py-1 has-checked:border-accent has-checked:bg-accent/15 has-focus-visible:outline-2 has-focus-visible:outline-accent';
+---
+
+<BaseLayout title="Font test · Pavel Marek">
+  <form class="sticky top-0 z-20 border-b border-paper/10 bg-ink-soft/95 px-4 py-3 text-sm backdrop-blur">
+    <div class="mx-auto flex max-w-3xl flex-col gap-2">
+      <fieldset class="flex flex-wrap items-center gap-2">
+        <legend class="sr-only">Body font</legend>
+        {fonts.map((font, i) => (
+          <label class={radio}>
+            <input
+              type="radio"
+              name="font"
+              id={`font-${font.id}`}
+              class="sr-only"
+              checked={i === 0}
+            />
+            {font.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset class="flex flex-wrap items-center gap-2">
+        <legend class="sr-only">Size of the article text</legend>
+        {sizes.map((size, i) => (
+          <label class={radio}>
+            <input type="radio" name="size" id={`size-${size}`} class="sr-only" checked={i === 0} />
+            {size} px
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  </form>
+
+  <div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
+    <section>
+      <h2 class="text-xs font-medium tracking-widest text-accent uppercase">Specimen</h2>
+      <div
+        data-article
+        class="prose mt-4 max-w-none prose-invert prose-a:text-accent prose-code:before:content-none prose-code:after:content-none"
+      >
+        <p>
+          Lístky radosti: příliš žluťoučký kůň úpěl ďábelské ódy. ČŠŘŽ ÝÁÍÉ ĚŮÚ ŤĎŇ, čšřž ýáíé ěůú
+          ťďň.
+        </p>
+        <p>
+          A sentence with <strong>bold text</strong>, <em>italic text</em>,
+          <strong>
+            <em>bold italic text</em>
+          </strong>
+          , <a href="#top">a link</a>, and a code span such as <code>module-info.java</code>.
+          Numbers: 0123456789, 1 500 ms, 2022 – 2026.
+        </p>
+        <p>Similar glyphs: Il1| O0o rn m, cl d, “quotes” ‘single’ - – —.</p>
+      </div>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-xs font-medium tracking-widest text-accent uppercase">Labels</h2>
+      <p class="mt-4 text-xs font-medium tracking-widest text-accent uppercase">{period}</p>
+      <p class="mt-2 text-muted">
+        {role} · {location}
+      </p>
+      <ul class="mt-4 flex flex-wrap gap-2">
+        {skills.map((skill) => (
+          <li>
+            <SkillChip skill={skill} />
+          </li>
+        ))}
+      </ul>
+      <ul class="mt-4 flex flex-wrap gap-2">
+        {skills.map((skill) => (
+          <li>
+            <SkillChip skill={skill} size="md" />
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4 text-xs text-muted">
+        12 px label: {role} · {location} · {period}
+      </p>
+      <p class="mt-1 text-sm text-muted">
+        14 px label: {role} · {location} · {period}
+      </p>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-xs font-medium tracking-widest text-accent uppercase">Landing text</h2>
+      <ul class="mt-4 list-disc space-y-2 pl-5 text-lg text-paper/80">
+        {summary.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
+      <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-paper/80">
+        {summary.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-xs font-medium tracking-widest text-accent uppercase">Article text</h2>
+      <h1 class="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{company}</h1>
+      <div
+        data-article
+        class="prose mt-8 max-w-none prose-invert prose-headings:font-heading prose-headings:tracking-tight prose-a:text-accent prose-a:no-underline prose-a:hover:underline prose-blockquote:border-accent-dim prose-blockquote:text-muted prose-code:before:content-none prose-code:after:content-none"
+      >
+        <Content />
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  body:has(#font-inter:checked) {
+    --font-sans: 'Inter Variable', sans-serif;
+  }
+  body:has(#font-source-sans:checked) {
+    --font-sans: 'Source Sans 3 Variable', sans-serif;
+  }
+  body:has(#font-plex:checked) {
+    --font-sans: 'IBM Plex Sans Variable', sans-serif;
+  }
+  /* The stack of GitHub. */
+  body:has(#font-system:checked) {
+    --font-sans:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+  }
+
+  [data-article] {
+    font-size: 1.125rem;
+  }
+  body:has(#size-16:checked) [data-article] {
+    font-size: 1rem;
+  }
+</style>
