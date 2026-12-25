@@ -46,7 +46,7 @@ const jobs = (await usedAtBySkill()).get(skill.slug) ?? [];
         Used at{' '}
         {jobs.map((job, i) => (
           <>
-            <a href={`/work/${job.id}`} class="text-paper/80 hover:text-accent hover:underline">
+            <a href={`/work/${job.id}`} class="text-paper hover:text-accent hover:underline">
               {job.company}
             </a>
             {i < jobs.length - 1 ? ', ' : '.'}

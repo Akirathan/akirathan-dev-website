@@ -30,12 +30,12 @@ const level = Math.min(10, Math.max(0, Math.round(value)));
   aria-valuetext={`${level} of 10, on a scale from ${low} to ${high}`}
   class="not-prose my-8 rounded-xl border border-paper/15 px-5 py-4"
 >
-  <figcaption class="mb-3 font-heading text-xs font-semibold tracking-widest text-paper/70 uppercase">
+  <figcaption class="mb-3 font-heading text-xs font-semibold tracking-widest text-muted uppercase">
     {label}
   </figcaption>
 
   <div aria-hidden="true" class="flex items-center gap-3">
-    <AntiAi class="size-12 shrink-0 fill-current text-paper/70" />
+    <AntiAi class="size-12 shrink-0 fill-current text-muted" />
 
     <div class="relative flex-1">
       <div class="flex gap-1">
@@ -54,7 +54,7 @@ const level = Math.min(10, Math.max(0, Math.round(value)));
       </span>
     </div>
 
-    <Overhyped class="size-12 shrink-0 fill-current text-paper/70" />
+    <Overhyped class="size-12 shrink-0 fill-current text-muted" />
   </div>
 
   <div aria-hidden="true" class="mt-7 flex justify-between text-xs text-muted">
