@@ -26,3 +26,9 @@ _Avoid_: Text font, sans font, running font
 **Heading font**:
 The font family of the headings (Baloo 2).
 _Avoid_: Display font, title font
+
+### Layout
+
+**Nav bar**:
+The bar at the top of each page that holds the site name and the main navigation items.
+_Avoid_: Header, navbar, top bar, menu
