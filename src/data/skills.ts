@@ -63,7 +63,7 @@ export const skillCategories: SkillCategory[] = [
     title: 'Web & e-commerce',
     skills: [
       { label: 'Shopify', slug: 'shopify' },
-      { label: 'Vue.js', slug: 'vue' },
+      { label: 'Vue.js', slug: 'vuejs' },
       { label: 'Nuxt', slug: 'nuxt' },
       { label: 'Astro', slug: 'astro', note: 'This site.' },
       { label: 'Tailwind CSS', slug: 'tailwind' },
