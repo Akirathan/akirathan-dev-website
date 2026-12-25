@@ -17,6 +17,9 @@
   --color-accent: oklch(0.8 0.09 150);
   --color-accent-dim: oklch(0.6 0.07 150);
 
+  /* Height of the nav bar: `h-nav`, `top-nav`, `var(--spacing-nav)`. */
+  --spacing-nav: 3.5rem;
+
   --animate-reveal: reveal both;
 
   @keyframes reveal {
@@ -35,6 +38,8 @@
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
+    /* Anchor targets and focused elements stay out from below the sticky nav bar. */
+    scroll-padding-top: var(--spacing-nav);
   }
 
   body {

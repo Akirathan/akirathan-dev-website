@@ -1,31 +1,74 @@
 ---
 const links = [
-  { href: '/#work', label: 'Work' },
-  { href: '/about', label: 'About' },
-  { href: '/skills', label: 'Skills' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/#work', label: 'Work', section: '/work' },
+  { href: '/about', label: 'About', section: '/about' },
+  { href: '/skills', label: 'Skills', section: '/skills' },
+  { href: '/contact', label: 'Contact', section: '/contact' },
   { href: 'https://github.com/Akirathan', label: 'GitHub', external: true },
   { href: 'https://www.linkedin.com/in/pavel-marek-56a517140/', label: 'LinkedIn', external: true },
 ];
+
+const path = Astro.url.pathname.replace(/\/$/, '');
+
+function isCurrent(section: string | undefined): boolean {
+  if (!section) {
+    return false;
+  }
+  return path === section || path.startsWith(`${section}/`);
+}
 ---
 
-<header class="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-  <a href="/" class="font-heading text-lg font-semibold tracking-tight hover:text-accent">
-    akirathan<span class="text-accent">.dev</span>
-  </a>
-  <nav aria-label="Main">
-    <ul class="flex items-center gap-4 text-sm text-muted sm:gap-5">
-      {links.map((l) => (
-        <li class:list={[l.external && 'hidden sm:list-item']}>
-          <a
-            href={l.href}
-            class="transition-colors hover:text-paper"
-            {...(l.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-          >
-            {l.label}
-          </a>
-        </li>
-      ))}
-    </ul>
-  </nav>
+<header class="sticky top-0 z-40 h-nav w-full">
+  <span
+    aria-hidden="true"
+    class="surface pointer-events-none absolute inset-0 -z-10 border-b border-white/10 bg-ink/40 backdrop-blur-md"
+  ></span>
+  <div class="content mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+    <a href="/" class="font-heading text-lg font-semibold tracking-tight hover:text-accent">
+      akirathan<span class="text-accent">.dev</span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="flex items-center gap-4 text-sm text-muted sm:gap-5">
+        {links.map((l) => (
+          <li class:list={[l.external && 'hidden sm:list-item']}>
+            <a
+              href={l.href}
+              class="transition-colors hover:text-paper aria-[current]:text-paper"
+              aria-current={isCurrent(l.section) ? 'page' : undefined}
+              {...(l.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+            >
+              {l.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
 </header>
+
+<style>
+  /* Not on the header: a `view-transition-name` on an ancestor of the surface stops its
+     backdrop blur. */
+  .content {
+    view-transition-name: nav;
+  }
+
+  /* The surface comes in over the first 80px of scroll. Browsers without scroll timelines show
+     it at all times. */
+  @supports (animation-timeline: scroll()) {
+    .surface {
+      animation: nav-surface linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 80px;
+    }
+  }
+
+  @keyframes nav-surface {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>
