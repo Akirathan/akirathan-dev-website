@@ -35,6 +35,10 @@ _Avoid_: Header, navbar, top bar, menu
 
 ### Skills
 
+**Category**:
+A named group of skills, for example "Build systems".
+_Avoid_: Section, group, area
+
 **Skill card**:
 A skill on the skills page, with its icon, its expertise meter, and the work that used it.
 _Avoid_: Skill tile, skill box
@@ -48,6 +52,10 @@ The long text about one skill, on its own page.
 _Avoid_: Skill note, note, skill page
 
 ### Visuals
+
+**Stage**:
+The area on the skills page that shows the CPU and the skill cards of one category at a time.
+_Avoid_: Board, scene, carousel
 
 **CPU**:
 The 3D model of a processor package, seen from above.
