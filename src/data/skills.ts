@@ -29,6 +29,7 @@ export const skillCategories: SkillCategory[] = [
     skills: [
       { label: 'Java', slug: 'java', note: 'The language I am fastest in.', expertise: 9 },
       { label: 'Scala', slug: 'scala', expertise: 7 },
+      { label: 'Kotlin', slug: 'kotlin', expertise: 5 },
       { label: 'R', slug: 'r', note: 'Implemented it, not only used it.', expertise: 8 },
       { label: 'Python', slug: 'python', expertise: 7 },
       { label: 'C', slug: 'c' },
@@ -36,6 +37,13 @@ export const skillCategories: SkillCategory[] = [
       { label: 'Rust', slug: 'rust', expertise: 7 },
       { label: 'TypeScript', slug: 'typescript', expertise: 7 },
       { label: 'Liquid', slug: 'liquid', expertise: 8 },
+    ],
+  },
+  {
+    title: 'Build systems',
+    skills: [
+      { label: 'sbt', slug: 'sbt', expertise: 8 },
+      { label: 'Bazel', slug: 'bazel', expertise: 6 },
     ],
   },
   {
