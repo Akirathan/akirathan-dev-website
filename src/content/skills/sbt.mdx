@@ -4,8 +4,8 @@ draft: true
 ---
 
 A *task-based* build system mostly used for Scala projects.
-By *task-based*, I mean that the project consist of *tasks* declared in a custom DSL built on top of Scala, where `sbt` automagically figures out the dependencies between those tasks.
-In principle, it is very similar to [Graddle](???).
+By *task-based*, I mean that the project consists of *tasks* declared in a custom DSL built on top of Scala, where `sbt` automagically figures out the dependencies between those tasks.
+In principle, it is very similar to [Gradle](???).
 Tasks are a natural way to represent a build, and having a DSL built with Scala means you should get IDE completions for the project settings, so what is there not to like?
 In theory, nothing.
 As long as you are using only the built-in tasks, and your whole project uses only Scala, it is kind-of OK to use.
@@ -14,18 +14,18 @@ When your build becomes complex and you start creating custom tasks, the dev exp
 Having experienced sbt thoroughly helped me to understand the principle how [VueJS](???) figures out the reactive dependencies: the Vue's [computed](???) function feels very similar to sbt's [:= (task declaration)](???).
 
 While working in [Enso](???), more specifically on [JPMS / Mixing Scala and Java](???), I got to tweak its sbt build processes a lot.
-The whole Scala ecosystem, including `sbt` (version 1.10.6 used by Enso) , seems to be stuck on Java 8.
+The whole Scala ecosystem, including `sbt` (version 1.10.6 used by Enso), seems to be stuck on Java 8.
 So `sbt` does not natively support [Java modules](???) that were introduced in Java 9.
 This means that if your project works with Java modules in any way, you have to manage all the Java module related command line options like `--add-modules` and `--add-opens` yourself.
 
 ## My custom sbt plugins
 
-At the end, I have implemented a bunch of `sbt` plugins:
+In the end, I implemented a bunch of `sbt` plugins:
 
 ### [JPMSPlugin](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/JPMSPlugin.scala)
 Handles all the Java module related command line options:
 - Builds `--module-path` cmdline option based on the module dependencies.
-- Allow to compile *mixed* Java/Scala projects into modular JARs by compiling `module-info.java` as a standalone source.
+- Allows to compile *mixed* Java/Scala projects into modular JARs by compiling `module-info.java` as a standalone source.
 - Helps with constructing other cmdline options like `--patch-module` for unit tests.
 
 
@@ -35,7 +35,7 @@ Migrating non-trivially sized projects to a different build tool is always a big
 We got to a moment when some parts of the build were already migrated to Bazel - big chunk of the frontend and the native Rust parser of the language, which is a dependency for the Java/Scala part.
 The parser was previously built with `sbt` by invoking `cargo` as a subprocess.
 This cannot be done anymore, since `sbt` itself runs as a subprocess of `bazel`, and there is no `cargo` in the environment - `bazel` handles the Rust compilation without `cargo`.
-This plugin simply scans some system properties to determiane whether it was called from `bazel`, and if so, takes the already built dependencies from the system props instead of compiling it itself.
+This plugin simply scans some system properties to determine whether it was called from `bazel`, and if so, takes the already built dependencies from the system props instead of compiling them itself.
 
 ### [JarExtractPlugin](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/JarExtractPlugin.scala)
 Extracts files from JAR archives.
@@ -45,8 +45,8 @@ This plugin can, e.g., throw away unrelated native libraries from that JAR archi
 
 ## Biggest pain points
 
-- Extremelly slow to reload and resource hungry. Loading a medium size build like [Enso](???) can take up to 10 seconds on Mac Pro M4 and consume as much as 4 GBs of memory. I can't imagine having multiple agents running their own sbts in different worktrees and still keeping the laptop usable.
-- As opposed to [Gradle](???) the entire ecosystem along with the documentation  is not as mature.
+- Extremely slow to reload and resource hungry. Loading a medium size build like [Enso](???) can take up to 10 seconds on MacBook Pro M4 and consume as much as 4 GBs of memory. I can't imagine having multiple agents running their own sbts in different worktrees and still keeping the laptop usable.
+- As opposed to [Gradle](???) the entire ecosystem along with the documentation is not as mature.
 - When developing custom tasks, it is very easy to implement caching incorrectly. It is difficult to figure out that you have broken caching, it can take many days before you figure it out. For example, in Bazel, you almost cannot break caching.
 
 
