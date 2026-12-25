@@ -95,6 +95,11 @@ export interface CpuHandle {
   onFrameChange(listener: FrameListener): () => void;
   /** Tilts the chip toward a direction on the screen; `null` returns it to rest. */
   lean(toward: LeanTarget | null): void;
+  /**
+   * One full turn around the horizontal axis of the screen, so that the pin side shows. Returns
+   * the duration in ms, or 0 when no flip starts (one runs already, or motion is reduced).
+   */
+  flip(): number;
   dispose(): void;
 }
 
@@ -131,6 +136,7 @@ const CAMERA_DISTANCE = 5.4;
 const POINTER_TILT = 0.1;
 /** Largest tilt toward the active card, per axis, radians (about 10°). */
 const LEAN = 0.17;
+const FLIP_MS = 900;
 const LIGHT = { key: 1.4, glint: 2.5, environment: 0.3 };
 /** The moving light: height above the lid, and its reach to the sides. */
 const GLINT = { height: 1.6, drift: 1.1, follow: 1.8 };
@@ -634,11 +640,11 @@ function createPointer() {
   };
 }
 
-/** Sets the pose for one moment in time; `seconds` is the clock. */
-function pose(rig: Rig, pointer: THREE.Vector2, seconds: number): void {
+/** Sets the pose for one moment in time; `seconds` is the clock, `flip` the flip angle. */
+function pose(rig: Rig, pointer: THREE.Vector2, seconds: number, flip = 0): void {
   // The edge toward the pointer or the active card dips, as if the chip faces it.
   rig.chip.rotation.set(
-    -pointer.y * POINTER_TILT + rig.lean.y * LEAN,
+    -pointer.y * POINTER_TILT + rig.lean.y * LEAN + flip,
     0,
     -pointer.x * POINTER_TILT - rig.lean.x * LEAN,
     'XZY',
@@ -742,10 +748,23 @@ export async function startCpu(canvas: HTMLCanvasElement, options: CpuOptions): 
   window.addEventListener('resize', resize);
   resize();
 
+  let flipStart: number | null = null;
+  function flipAngle(now: number): number {
+    if (flipStart === null) {
+      return 0;
+    }
+    const t = (now - flipStart) / FLIP_MS;
+    if (t >= 1) {
+      flipStart = null;
+      return 0;
+    }
+    return THREE.MathUtils.smootherstep(t, 0, 1) * Math.PI * 2;
+  }
+
   const frame = (now: number) => {
     pointer.update();
     rig.lean.lerp(leanTarget, 0.06);
-    pose(rig, pointer.smoothed, now / 1000);
+    pose(rig, pointer.smoothed, now / 1000, flipAngle(now));
     renderer.render(scene, camera);
     notify();
   };
@@ -784,6 +803,13 @@ export async function startCpu(canvas: HTMLCanvasElement, options: CpuOptions): 
         THREE.MathUtils.clamp(toward.x, -1, 1),
         THREE.MathUtils.clamp(toward.y, -1, 1),
       );
+    },
+    flip() {
+      if (!running || flipStart !== null) {
+        return 0;
+      }
+      flipStart = performance.now();
+      return FLIP_MS;
     },
     onFrameChange(listener) {
       const unsubscribe = projector.subscribe(listener);
