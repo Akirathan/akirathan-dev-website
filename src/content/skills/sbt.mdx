@@ -11,12 +11,12 @@ In theory, nothing.
 As long as you are using only the built-in tasks, and your whole project uses only Scala, it is kind-of OK to use.
 When your build becomes complex and you start creating custom tasks, the dev experience degrades considerably.
 
+Having experienced sbt thoroughly helped me to understand the principle how [VueJS](???) figures out the reactive dependencies: the Vue's [computed](???) function feels very similar to sbt's [:= (task declaration)](???).
+
 While working in [Enso](???), more specifically on [JPMS / Mixing Scala and Java](???), I got to tweak its sbt build processes a lot.
 The whole Scala ecosystem, including `sbt`, seems to be stuck on Java 8.
 So `sbt` does not natively support [Java modules](???) that were introduced in Java 9.
 This means that if your project works with Java modules in any way, you have to manage all the Java module related command line options like `--add-modules` and `--add-opens` yourself.
-
-Having experienced sbt thoroughly helped me to understand the principle how [VueJS](???) figures out the reactive dependencies: the Vue's [computed](???) function feels very similar to sbt's [:= (task declaration)](???).
 
 ## My custom sbt plugins
 
@@ -30,15 +30,14 @@ Handles all the Java module related command line options:
 
 
 ### [BazelSupport](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/BazelSupport.scala)
-Support for running `sbt` from within `bazel`.
+Supports running `sbt` from within `bazel`.
 Migrating non-trivially sized projects to a different build tool is always a big task that should be cut into parts as independent as possible.
 We got to a moment when some parts of the build were already migrated to Bazel - big chunk of the frontend and the native Rust parser of the language, which is a dependency for the Java/Scala part.
 The parser was previously built with `sbt` by invoking `cargo` as a subprocess.
-This cannot be done anymore, since `sbt` itself runs as a subprocess of `bazel`, and there is no `cargo` ina the environment - `bazel` handles the Rust compilation without `cargo`.
-This plugin bridges that gap.
+This cannot be done anymore, since `sbt` itself runs as a subprocess of `bazel`, and there is no `cargo` in the environment - `bazel` handles the Rust compilation without `cargo`.
 
 ### [JarExtractPlugin](https://github.com/enso-org/enso/blob/4135f929f1046ee4ab62d9d09c155377e8542a1f/project/JarExtractPlugin.scala)
-Extracting files from JAR archives.
+Extracts files from JAR archives.
 Some dependencies bundle native libraries for all platforms in their JAR archives.
 This plugin can, e.g., throw away unrelated native libraries from that JAR archive.
 
