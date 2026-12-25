@@ -5,17 +5,17 @@ draft: true
 
 A *task-based* build system mostly used for Scala projects.
 By *task-based*, I mean that the project consists of *tasks* declared in a custom DSL built on top of Scala, where `sbt` automagically figures out the dependencies between those tasks.
-In principle, it is very similar to [Gradle](???).
+In principle, it is very similar to [Gradle](https://gradle.org/).
 Tasks are a natural way to represent a build, and having a DSL built with Scala means you should get IDE completions for the project settings, so what is there not to like?
 In theory, nothing.
 As long as you are using only the built-in tasks, and your whole project uses only Scala, it is kind-of OK to use.
 When your build becomes complex and you start creating custom tasks, the dev experience degrades considerably.
 
-Having experienced sbt thoroughly helped me to understand the principle how [VueJS](???) figures out the reactive dependencies: the Vue's [computed](???) function feels very similar to sbt's [:= (task declaration)](???).
+Having experienced sbt thoroughly helped me to understand the principle how [VueJS](https://vuejs.org/) figures out the reactive dependencies: the Vue's [computed](https://vuejs.org/guide/essentials/computed.html) function feels very similar to sbt's [:= (task declaration)](https://www.scala-sbt.org/1.x/docs/Task-Graph.html).
 
-While working in [Enso](???), more specifically on [JPMS / Mixing Scala and Java](???), I got to tweak its sbt build processes a lot.
+While working in [Enso](/work/enso), more specifically on [JPMS / Mixing Scala and Java](/jpms#mixing-scala-and-java), I got to tweak its sbt build processes a lot.
 The whole Scala ecosystem, including `sbt` (version 1.10.6 used by Enso), seems to be stuck on Java 8.
-So `sbt` does not natively support [Java modules](???) that were introduced in Java 9.
+So `sbt` does not natively support [Java modules](https://openjdk.org/jeps/261) that were introduced in Java 9.
 This means that if your project works with Java modules in any way, you have to manage all the Java module related command line options like `--add-modules` and `--add-opens` yourself.
 
 ## My custom sbt plugins
@@ -45,8 +45,8 @@ This plugin can, e.g., throw away unrelated native libraries from that JAR archi
 
 ## Biggest pain points
 
-- Extremely slow to reload and resource hungry. Loading a medium size build like [Enso](???) can take up to 10 seconds on MacBook Pro M4 and consume as much as 4 GBs of memory. I can't imagine having multiple agents running their own sbts in different worktrees and still keeping the laptop usable.
-- As opposed to [Gradle](???) the entire ecosystem along with the documentation is not as mature.
+- Extremely slow to reload and resource hungry. Loading a medium size build like [Enso](/work/enso) can take up to 10 seconds on MacBook Pro M4 and consume as much as 4 GBs of memory. I can't imagine having multiple agents running their own sbts in different worktrees and still keeping the laptop usable.
+- As opposed to [Gradle](https://gradle.org/) the entire ecosystem along with the documentation is not as mature.
 - When developing custom tasks, it is very easy to implement caching incorrectly. It is difficult to figure out that you have broken caching, it can take many days before you figure it out. For example, in Bazel, you almost cannot break caching.
 
 
