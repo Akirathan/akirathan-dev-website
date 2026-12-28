@@ -3,8 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import CpuScene from '../components/CpuScene.astro';
 import SkillCard from '../components/SkillCard.astro';
 import { attr, hooks } from '../dom';
-import { categoryAnchor, skillCategories } from '../data/skills';
-import { usedAtBySkill } from '../data/skillContent';
+import { categoryAnchor, skillArticleHref, skillCategories, type Skill } from '../data/skills';
+import { skillsWithArticle, usedAtBySkill } from '../data/skillContent';
 
 /**
  * The skills page has two views of the same markup. The list view is the plain page: each
@@ -15,6 +15,11 @@ import { usedAtBySkill } from '../data/skillContent';
 
 // Which work entries mention each skill, for the "used at" line in each card.
 const usedAt = await usedAtBySkill();
+
+// A skill node opens the skill article. Without an article, it opens the skill card.
+const withArticle = await skillsWithArticle();
+const nodeHref = (skill: Skill) =>
+  withArticle.has(skill.slug) ? skillArticleHref(skill) : `#${skill.slug}`;
 ---
 
 <BaseLayout
@@ -83,7 +88,7 @@ const usedAt = await usedAtBySkill();
           <ul class="mt-6 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {category.skills.map((skill) => (
               <li {...attr(hooks.graphNode, 'skill')} class="skill-item">
-                <a href={`#${skill.slug}`} class="chip-link" aria-label={skill.label} />
+                <a href={nodeHref(skill)} class="chip-link" aria-label={skill.label} />
                 <SkillCard skill={skill} usedAt={usedAt.get(skill.slug) ?? []} />
               </li>
             ))}
@@ -105,11 +110,13 @@ const usedAt = await usedAtBySkill();
 </BaseLayout>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import { hooks, selector } from '../dom';
   import { startSkillGraph } from '../gfx/skillGraph';
 
   type View = 'graph' | 'list';
   const VIEW_KEY = 'skills-view';
+  const SKILLS_PATH = '/skills';
   const wide = window.matchMedia('(min-width: 64rem)');
 
   let stop: (() => void) | null = null;
@@ -184,7 +191,19 @@ const usedAt = await usedAtBySkill();
     }
   }
 
+  /**
+   * A view of the graph is a history entry without a state, and the router of Astro ignores
+   * those. After Back from a different page to such an entry, the page must load here.
+   */
+  function onPopState(event: PopStateEvent) {
+    const onSkills = location.pathname.replace(/\/$/, '') === SKILLS_PATH;
+    if (event.state === null && onSkills && !document.querySelector(selector(hooks.skillsView))) {
+      void navigate(location.href, { history: 'replace' });
+    }
+  }
+
   document.addEventListener('astro:page-load', start);
+  window.addEventListener('popstate', onPopState);
   document.addEventListener('astro:before-swap', () => {
     stop?.();
     stop = null;
@@ -561,24 +580,6 @@ const usedAt = await usedAtBySkill();
     height: 1.5rem;
   }
 
-  /* The arrow of a skill article grows out of the name. */
-  [data-skills-view='graph'] .skill-card-go {
-    display: inline-block;
-    max-width: 1.5em;
-    overflow: hidden;
-    vertical-align: bottom;
-    transition:
-      max-width var(--morph),
-      margin var(--morph),
-      opacity var(--morph);
-  }
-
-  [data-skills-view='graph'] [data-node-mode='chip'] .skill-card-go {
-    max-width: 0;
-    margin: 0;
-    opacity: 0;
-  }
-
   [data-skills-view='graph'] .skill-card-detail {
     gap: 0.4rem;
     font-size: 0.75rem;
@@ -672,8 +673,7 @@ const usedAt = await usedAtBySkill();
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-skills-view='graph']
-      :is(.skill-card, .skill-card-title, .skill-card-icon, .skill-card-go),
+    [data-skills-view='graph'] :is(.skill-card, .skill-card-title, .skill-card-icon),
     [data-skills-view='graph'] :is([data-graph-node], .graph-arrow, .graph-arrow > span) {
       transition: none;
     }
