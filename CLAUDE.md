@@ -73,16 +73,23 @@ src/
   dom.ts             attribute names shared by markup and client scripts (hooks, states)
 ```
 
-`/skills` lists every skill as a card (`SkillCard.astro`) grouped by category, with the work
-entries that use it. Elsewhere a skill is a small chip (`SkillChip.astro`). Experience tags
+`/skills` has two views of the same markup (`hooks.skillsView` on the root, terms in
+`GLOSSARY.md`, decision in `docs/adr/0002-skill-graph.md`). The list view shows every skill as a
+card (`SkillCard.astro`) grouped by category, with the work entries that use it. The skill graph
+shows on wide screens with JavaScript: `src/gfx/skillGraph.ts` lays the same elements out around
+the CPU (geometry in `src/gfx/graphLayout.ts`, styles in the global block of `skills.astro`), and
+the view lives in the URL hash (`#cat-<category slug>`, `#<skill slug>`). The view switch,
+`?view=list`, and `localStorage` (`skills-view`) choose the view; an inline script sets it before
+the first paint. Elsewhere a skill is a small chip (`SkillChip.astro`). Experience tags
 render as chips that link to `/skills#<slug>`; an unknown tag fails the build (`skillByLabel`
-throws). A skill gets a long-form note by adding
+throws). A skill gets a skill article (long-form text) by adding
 `src/content/skills/<slug>.mdx`: the chip then links to `/skills/<slug>` from everywhere. A
 skill gets an icon by adding `src/assets/skills/<slug>.png` (256 px, transparent; official
-logos only). A note whose file name matches no slug fails the build. A skill gets an expertise
-meter in its card on `/skills` by setting `expertise` (integer 1-10) in `skills.ts`; the
-segments fill with a CSS animation when the card comes into view (an `IntersectionObserver` in
-`skills.astro` sets `data-inview` on the list item; the cards rise on the same signal).
+logos only). A skill article whose file name matches no slug fails the build. A skill gets an expertise
+meter in its card on `/skills` by setting `expertise` (integer 1-10) in `skills.ts`; in the list
+view the segments fill with a CSS animation when the card comes into view (an
+`IntersectionObserver` in `skills.astro` sets `data-inview` on the list item; the cards rise on
+the same signal), in the skill graph they fill when a skill node becomes a skill card.
 
 Article pages with two or more `h2` headings get an outline in the left gutter from the `lg`
 breakpoint (`Outline.astro`, drawn by `src/gfx/outline.ts`): an SVG chip with one wire per
