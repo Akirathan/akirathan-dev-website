@@ -43,30 +43,31 @@ const arrows = ['root', 'prev', 'next'];
         <ul>
           {category.skills.map((skill) => (
             <li data-node="skill" data-cat={k} data-slug={skill.slug} class="node">
-              <button class="face chip">{skill.label}</button>
-              <div class="face card">
+              <div class="shell">
                 <span class="label">
                   {skill.label}
-                  {withArticle.has(skill.slug) && <span class="text-accent"> →</span>}
+                  {withArticle.has(skill.slug) && <span class="go text-accent"> →</span>}
                 </span>
-                {skill.expertise !== undefined && (
-                  <span class="meter">
-                    <span class="bar">
-                      <span style={`width: ${skill.expertise * 10}%`} />
+                <div class="details">
+                  {skill.expertise !== undefined && (
+                    <span class="meter">
+                      <span class="bar">
+                        <span style={`width: ${skill.expertise * 10}%`} />
+                      </span>
+                      {skill.expertise}/10
                     </span>
-                    {skill.expertise}/10
-                  </span>
-                )}
-                {(usedAt.get(skill.slug) ?? []).length > 0 && (
-                  <span class="used">
-                    Used at{' '}
-                    {usedAt
-                      .get(skill.slug)!
-                      .map((job) => job.company)
-                      .join(', ')}
-                    .
-                  </span>
-                )}
+                  )}
+                  {(usedAt.get(skill.slug) ?? []).length > 0 && (
+                    <span class="used">
+                      Used at{' '}
+                      {usedAt
+                        .get(skill.slug)!
+                        .map((job) => job.company)
+                        .join(', ')}
+                      .
+                    </span>
+                  )}
+                </div>
               </div>
             </li>
           ))}
@@ -468,12 +469,22 @@ const arrows = ['root', 'prev', 'next'];
       width = graph.clientWidth;
       height = graph.clientHeight;
       svg.setAttribute('viewBox', `${-width / 2} ${-height / 2} ${width} ${height}`);
+      // A shell has a fixed size in each mode, so that the size can change with a transition.
+      graph.toggleAttribute('data-measure', true);
       for (const node of nodes) {
-        const chip = node.el.querySelector<HTMLElement>('.chip, .body')!;
-        const card = node.el.querySelector<HTMLElement>('.card') ?? chip;
-        node.chip = { w: chip.offsetWidth, h: chip.offsetHeight };
-        node.card = { w: card.offsetWidth, h: card.offsetHeight };
+        const box = node.el.querySelector<HTMLElement>('.shell, .body')!;
+        const mode = node.el.dataset.mode;
+        node.el.dataset.mode = 'chip';
+        node.chip = { w: box.offsetWidth, h: box.offsetHeight };
+        node.el.dataset.mode = 'card';
+        node.card = { w: box.offsetWidth, h: box.offsetHeight };
+        node.el.dataset.mode = mode ?? 'chip';
+        node.el.style.setProperty('--chip-w', `${node.chip.w}px`);
+        node.el.style.setProperty('--chip-h', `${node.chip.h}px`);
+        node.el.style.setProperty('--card-w', `${node.card.w}px`);
+        node.el.style.setProperty('--card-h', `${node.card.h}px`);
       }
+      graph.toggleAttribute('data-measure', false);
     }
 
     /** Pushes boxes apart along the axis of the smaller overlap, then keeps them on the screen. */
@@ -1098,73 +1109,124 @@ const arrows = ['root', 'prev', 'next'];
   }
 
   .g2 .body,
-  .g2 .face {
+  .g2 .shell {
     position: absolute;
     top: 0;
     left: 0;
     translate: -50% -50%;
     white-space: nowrap;
-    transition:
-      opacity 300ms,
-      border-color 300ms,
-      color 300ms;
-  }
-
-  .g2 .pill,
-  .g2 .chip {
     border: 1px solid color-mix(in oklab, var(--color-paper) 18%, transparent);
-    border-radius: 9999px;
-    background: color-mix(in oklab, var(--color-ink-soft) 92%, transparent);
-    cursor: pointer;
+    background: color-mix(in oklab, var(--color-ink-soft) 93%, transparent);
   }
 
   .g2 .pill {
     padding: 0.4rem 1rem;
+    border-radius: 9999px;
     font-family: var(--font-heading);
     font-size: 1.15rem;
     font-weight: 600;
     color: var(--color-accent);
+    cursor: pointer;
+    transition:
+      border-color 300ms,
+      color 300ms;
   }
 
-  .g2 .chip {
-    padding: 0.15rem 0.6rem;
-    font-size: 0.75rem;
+  /* ---- a skill: one shell that is a small node (chip) or a full skill card ---- */
+
+  .g2 .shell {
+    --morph: 600ms cubic-bezier(0.3, 0.7, 0.3, 1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    overflow: hidden;
+    box-sizing: border-box;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      width var(--morph),
+      height var(--morph),
+      padding var(--morph),
+      border-radius var(--morph),
+      font-size var(--morph),
+      color var(--morph),
+      border-color 300ms;
+  }
+
+  .g2 [data-mode='chip'] > .shell {
+    width: var(--chip-w);
+    height: var(--chip-h);
+    padding: 0.2rem 0.65rem;
+    border-radius: calc(var(--chip-h) / 2);
+    font-size: 0.82rem;
     color: var(--color-muted);
+    cursor: pointer;
+  }
+
+  .g2 [data-mode='card'] > .shell {
+    width: var(--card-w);
+    height: var(--card-h);
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.9rem;
+    font-size: 1.15rem;
+    color: var(--color-paper);
+  }
+
+  /* For the measure of the two sizes: the natural size, with no transition. */
+  .g2[data-measure] .shell {
+    width: auto;
+    height: auto;
+    transition: none;
+  }
+
+  .g2[data-measure] [data-mode='card'] > .shell {
+    width: 13.5rem;
   }
 
   .g2 [data-on] > .pill,
-  .g2 [data-on] > .chip,
-  .g2 [data-on] > .card {
+  .g2 [data-on] > .shell {
     border-color: color-mix(in oklab, var(--color-accent) 75%, transparent);
     color: var(--color-paper);
   }
 
-  .g2 [data-mode='chip'] > .card,
-  .g2 [data-mode='card'] > .chip {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
+  /* The arrow of a skill article grows out of the label. */
+  .g2 .go {
+    display: inline-block;
+    max-width: 1.5em;
+    margin-left: 0.3em;
+    overflow: hidden;
+    vertical-align: bottom;
+    transition:
+      max-width var(--morph),
+      margin-left var(--morph),
+      opacity var(--morph);
   }
 
-  /* ---- skill cards ---- */
+  .g2 [data-mode='chip'] .go {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
 
-  .g2 .card {
+  .g2 .details {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    width: 13.5rem;
-    padding: 0.7rem 0.9rem;
-    border: 1px solid color-mix(in oklab, var(--color-paper) 15%, transparent);
-    border-radius: 0.9rem;
-    background: color-mix(in oklab, var(--color-ink-soft) 94%, transparent);
+    font-family: var(--font-sans);
+    font-weight: 400;
     white-space: normal;
+    transition: opacity 300ms 300ms;
   }
 
-  .g2 .label {
-    font-family: var(--font-heading);
-    font-size: 1.15rem;
-    font-weight: 600;
-    line-height: 1.2;
+  /* Out of the flow in a chip, so that the details do not make the chip larger. */
+  .g2 [data-mode='chip'] .details {
+    position: absolute;
+    top: 100%;
+    left: 0.9rem;
+    width: 11.5rem;
+    opacity: 0;
+    transition: opacity 150ms;
   }
 
   .g2 .meter,
@@ -1193,7 +1255,7 @@ const arrows = ['root', 'prev', 'next'];
     background: var(--color-accent);
   }
 
-  .g2[data-cards='compact'] .card {
+  .g2[data-cards='compact'] [data-mode='card'] > .shell {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -1202,6 +1264,13 @@ const arrows = ['root', 'prev', 'next'];
 
   .g2[data-cards='compact'] .used {
     display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .g2 .shell,
+    .g2 .go {
+      transition: none;
+    }
   }
 
   /* ---- arrows at the border: the head is in the SVG, this is the button and the label ---- */
