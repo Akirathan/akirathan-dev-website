@@ -6,7 +6,7 @@
  * in the centre, wires to the category nodes, wires from there to small skill nodes. Category
  * view: the CPU takes the place of the category node, with the full skill cards around it.
  * Variants in the URL: `?physics=on|off`, `?marker=arrow|cpu`, `?cards=full|compact`,
- * `?cpu=80|90|100`, `?pulses=calm|busy`.
+ * `?cpu=80|90|100`, `?pulses=calm|busy`, `?nav=same|dashed|colour|both`, `?label=text|pill`.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CpuScene from '../components/CpuScene.astro';
@@ -111,6 +111,18 @@ const arrows = ['root', 'prev', 'next'];
       <button data-set="pulses:calm">calm</button>
       <button data-set="pulses:busy">busy</button>
     </span>
+    <span>
+      arrow wires
+      <button data-set="nav:same">same</button>
+      <button data-set="nav:dashed">dashed</button>
+      <button data-set="nav:colour">colour</button>
+      <button data-set="nav:both">dashed + colour</button>
+    </span>
+    <span>
+      arrow label
+      <button data-set="label:text">text</button>
+      <button data-set="label:pill">pill</button>
+    </span>
     <output data-readout></output>
   </div>
 </BaseLayout>
@@ -171,17 +183,19 @@ const arrows = ['root', 'prev', 'next'];
     cards: 'full',
     cpu: '90',
     pulses: 'calm',
+    nav: 'both',
+    label: 'pill',
   };
   /** A wire to a hidden node ends this far from the border, in an arrow head of `head` px. */
   const ARROW = { inset: 72, head: 13, barb: 0.6 };
   /** A dash of `dash` px that runs at `speed` px/s. */
-  const PULSE = { dash: 46, speed: 520 };
+  const PULSE = { dash: 46, speed: 240 };
   /** Shortest and longest wait between two random pulses, ms. */
   const PULSE_WAIT: Record<string, [number, number]> = { calm: [1500, 4000], busy: [350, 1000] };
   /** Spring to the rest position; `damping` is critical for `stiffness`. */
   const SPRING = { stiffness: 60, damping: 15.5 };
   /** The pointer pushes nodes inside `radius` by at most `reach` px. */
-  const PUSH = { radius: 140, reach: 18 };
+  const PUSH = { radius: 110, reach: 7 };
   /** Enlargement of the skill graph in a category view. */
   const ZOOM = 3.2;
   const SETTLE_MS = 650;
@@ -355,6 +369,8 @@ const arrows = ['root', 'prev', 'next'];
         wire.path.setAttribute('d', `M${ax} ${ay}L${bx} ${by}`);
         wire.path.toggleAttribute('data-on', on);
         wire.path.toggleAttribute('data-gone', view === ROOT ? wire.kind === 'ring' : !mine);
+        wire.path.toggleAttribute('data-nav', toArrow);
+        wire.head?.toggleAttribute('data-nav', toArrow);
         wire.head?.toggleAttribute('data-on', on);
         wire.head?.toggleAttribute('data-show', toArrow);
       }
@@ -594,7 +610,7 @@ const arrows = ['root', 'prev', 'next'];
       const fixed: Box[] = [
         { x: 0, y: 0, w: 250, h: 250, fixed: true },
         // The label stands above the arrow head.
-        ...arrows.map((arrow) => ({ x: arrow.x, y: arrow.y - 20, w: 190, h: 84, fixed: true })),
+        ...arrows.map((arrow) => ({ x: arrow.x, y: arrow.y - 26, w: 210, h: 100, fixed: true })),
       ];
       relax([...layout.values(), ...fixed], 10, 14);
       return layout;
@@ -780,9 +796,6 @@ const arrows = ['root', 'prev', 'next'];
       }
       const node = nodeOf(event.target);
       if (!node) {
-        if (view !== ROOT) {
-          go(ROOT);
-        }
         return;
       }
       if (node.kind === 'root') {
@@ -890,6 +903,8 @@ const arrows = ['root', 'prev', 'next'];
     function apply() {
       graph.dataset.cards = option('cards');
       graph.dataset.marker = option('marker');
+      graph.dataset.nav = option('nav');
+      graph.dataset.label = option('label');
       for (const button of switcher.querySelectorAll<HTMLElement>('[data-set]')) {
         const [name, value] = button.dataset.set!.split(':');
         button.toggleAttribute('data-current', option(name) === value);
@@ -920,6 +935,7 @@ const arrows = ['root', 'prev', 'next'];
 
     graph.dataset.cards = option('cards');
     graph.dataset.marker = option('marker');
+    graph.dataset.label = option('label');
     measure();
     const first = parseHash();
     show(first.k, first.slug, false);
@@ -1027,6 +1043,16 @@ const arrows = ['root', 'prev', 'next'];
 
   .g2 [data-wires] path[data-head][data-show] {
     opacity: 1;
+  }
+
+  /* Wires to the arrows are not wires to skills: dashed, or in a cooler colour, or the two. */
+  .g2:is([data-nav='dashed'], [data-nav='both']) [data-wires] path[data-nav]:not([data-head]) {
+    stroke-dasharray: 2 7;
+    stroke-width: 1.75;
+  }
+
+  .g2:is([data-nav='colour'], [data-nav='both']) [data-wires] path[data-nav]:not([data-on]) {
+    stroke: color-mix(in oklab, var(--color-subtle) 75%, transparent);
   }
 
   .g2 [data-wires] path[data-pulse] {
@@ -1208,12 +1234,29 @@ const arrows = ['root', 'prev', 'next'];
     translate: calc(-50% + var(--shift, 0px)) 0;
     transform-origin: center bottom;
     font-family: var(--font-heading);
-    font-size: 1.1rem;
+    font-size: 1.4rem;
     font-weight: 600;
     white-space: nowrap;
+    color: var(--color-paper);
     transition:
       scale 200ms,
-      color 200ms;
+      color 200ms,
+      border-color 200ms;
+  }
+
+  /* The pill has the look of a category node in the full graph view. */
+  .g2[data-label='pill'] .arrow-label {
+    padding: 0.35rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--color-paper) 22%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-ink-soft) 92%, transparent);
+    font-size: 1.25rem;
+    color: var(--color-accent);
+  }
+
+  .g2[data-label='pill'] .arrow:is(:hover, :focus-visible) .arrow-label {
+    border-color: var(--color-accent);
+    color: var(--color-paper);
   }
 
   .g2 .arrow:hover .arrow-label,
