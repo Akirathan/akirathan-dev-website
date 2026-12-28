@@ -1,8 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CpuScene from '../components/CpuScene.astro';
 import SkillCard from '../components/SkillCard.astro';
-import { skillCategories } from '../data/skills';
+import { attr, hooks } from '../dom';
+import { categoryAnchor, skillCategories } from '../data/skills';
 import { usedAtBySkill } from '../data/skillContent';
+
+/**
+ * The skills page has two views of the same markup. The list view is the plain page: each
+ * category with its skill cards. The skill graph (`src/gfx/skillGraph.ts`) shows on wide screens
+ * with JavaScript: it lays the same elements out around a CPU. `hooks.skillsView` on the root
+ * says which one shows; the visitor changes it with the view switch.
+ */
 
 // Which work entries mention each skill, for the "used at" line in each card.
 const usedAt = await usedAtBySkill();
@@ -12,25 +21,69 @@ const usedAt = await usedAtBySkill();
   title="Skills in keywords · Pavel Marek"
   description="The skills of Pavel Marek as keywords: languages, compilers and runtimes, web, infrastructure, and AI tooling."
 >
-  <section class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-    <a href="/" data-nav="back" class="text-sm text-muted transition-colors hover:text-accent">
-      ← Home
-    </a>
-    <h1 class="mt-6 text-4xl font-bold tracking-tight sm:text-5xl">Skills in keywords</h1>
-    <p class="mt-3 max-w-2xl text-muted">
-      The short version, for scanning. Each keyword lists the work where I used it. A chip with an
-      arrow opens a longer note.
-    </p>
+  <section
+    {...attr(hooks.skillsView, 'list')}
+    class="skills mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16"
+  >
+    <nav class="view-switch" aria-label="View of the skills">
+      <a href="/skills" {...attr(hooks.viewSwitch, 'graph')}>
+        Graph
+      </a>
+      <a href="/skills?view=list" {...attr(hooks.viewSwitch, 'list')}>
+        List
+      </a>
+    </nav>
+    <!-- Before the first paint: the same choice as `chooseView()` in the script below. -->
+    <script is:inline data-astro-rerun>
+      (() => {
+        const root = document.querySelector('[data-skills-view]');
+        let choice = new URLSearchParams(location.search).get('view');
+        try {
+          choice = choice || localStorage.getItem('skills-view');
+        } catch {
+          // No storage: the URL alone decides.
+        }
+        const wide = matchMedia('(min-width: 64rem)').matches;
+        const view = wide && choice !== 'list' ? 'graph' : 'list';
+        root.setAttribute('data-skills-view', view);
+        for (const link of root.querySelectorAll('[data-view-switch]')) {
+          if (link.getAttribute('data-view-switch') === view) {
+            link.setAttribute('aria-current', 'true');
+          }
+        }
+      })();
+    </script>
+
+    <div class="skills-intro">
+      <a href="/" data-nav="back" class="text-sm text-muted transition-colors hover:text-accent">
+        ← Home
+      </a>
+      <h1 class="mt-6 text-4xl font-bold tracking-tight sm:text-5xl">Skills in keywords</h1>
+      <p class="mt-3 max-w-2xl text-muted">
+        The short version, for scanning. Each keyword lists the work where I used it. A chip with an
+        arrow opens a longer note.
+      </p>
+    </div>
+
+    <svg {...attr(hooks.graphWires)} aria-hidden="true" class="graph-only"></svg>
+    <CpuScene
+      class="graph-only pointer-events-none !absolute top-1/2 left-1/2 z-[1] aspect-square w-[18rem] -translate-1/2"
+      text={['Skills']}
+    />
 
     <div class="mt-12 space-y-12">
       {skillCategories.map((category) => (
-        <section>
-          <h2 class="category-title text-center text-3xl font-semibold text-accent">
-            {category.title}
+        <section id={categoryAnchor(category)} class="scroll-mt-14">
+          <h2
+            {...attr(hooks.graphNode, 'category')}
+            class="category-title text-center text-3xl font-semibold text-accent"
+          >
+            <a href={`#${categoryAnchor(category)}`}>{category.title}</a>
           </h2>
           <ul class="mt-6 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {category.skills.map((skill) => (
-              <li class="skill-item">
+              <li {...attr(hooks.graphNode, 'skill')} class="skill-item">
+                <a href={`#${skill.slug}`} class="chip-link" aria-label={skill.label} />
                 <SkillCard skill={skill} usedAt={usedAt.get(skill.slug) ?? []} />
               </li>
             ))}
@@ -38,37 +91,106 @@ const usedAt = await usedAtBySkill();
         </section>
       ))}
     </div>
+
+    <a href="/skills" {...attr(hooks.graphArrow, 'root')} class="graph-arrow graph-only">
+      <span>All skills</span>
+    </a>
+    <a href="/skills" {...attr(hooks.graphArrow, 'prev')} class="graph-arrow graph-only">
+      <span></span>
+    </a>
+    <a href="/skills" {...attr(hooks.graphArrow, 'next')} class="graph-arrow graph-only">
+      <span></span>
+    </a>
   </section>
 </BaseLayout>
 
 <script>
-  let observer: IntersectionObserver | undefined;
+  import { hooks, selector } from '../dom';
+  import { startSkillGraph } from '../gfx/skillGraph';
 
-  document.addEventListener('astro:page-load', () => {
-    const items = document.querySelectorAll('.skill-item');
-    if (items.length === 0) {
-      return;
+  type View = 'graph' | 'list';
+  const VIEW_KEY = 'skills-view';
+  const wide = window.matchMedia('(min-width: 64rem)');
+
+  let stop: (() => void) | null = null;
+
+  /** The URL decides, then the choice that the browser keeps. Narrow screens get the list. */
+  function chooseView(): View {
+    let choice = new URLSearchParams(location.search).get('view');
+    try {
+      if (choice === 'list' || choice === 'graph') {
+        localStorage.setItem(VIEW_KEY, choice);
+      }
+      choice ||= localStorage.getItem(VIEW_KEY);
+    } catch {
+      // No storage: the URL alone decides.
     }
-    observer = new IntersectionObserver(
+    return wide.matches && choice !== 'list' ? 'graph' : 'list';
+  }
+
+  /** In the list view, the cards rise and the meters fill when a card comes into view. */
+  function startList(root: HTMLElement): () => void {
+    const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.setAttribute('data-inview', '');
-            observer?.unobserve(entry.target);
+            observer.unobserve(entry.target);
           }
         }
       },
       { rootMargin: '0px 0px -10% 0px' },
     );
-    for (const item of items) {
+    for (const item of root.querySelectorAll('.skill-item')) {
       observer.observe(item);
     }
-  });
+    return () => observer.disconnect();
+  }
 
+  function start() {
+    const root = document.querySelector<HTMLElement>(selector(hooks.skillsView));
+    if (!root) {
+      return;
+    }
+    const view = chooseView();
+    root.setAttribute(hooks.skillsView, view);
+    for (const link of root.querySelectorAll(selector(hooks.viewSwitch))) {
+      if (link.getAttribute(hooks.viewSwitch) === view) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    }
+    stop = view === 'graph' ? startSkillGraph(root) : startList(root);
+  }
+
+  function restart() {
+    stop?.();
+    stop = null;
+    start();
+  }
+
+  /** The link to the graph has no parameter, so the kept choice must change before it opens. */
+  function onSwitch(event: MouseEvent) {
+    const link = (event.target as Element).closest(selector(hooks.viewSwitch));
+    const view = link?.getAttribute(hooks.viewSwitch);
+    if (!view) {
+      return;
+    }
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // No storage: the link still opens its view when it has the parameter.
+    }
+  }
+
+  document.addEventListener('astro:page-load', start);
   document.addEventListener('astro:before-swap', () => {
-    observer?.disconnect();
-    observer = undefined;
+    stop?.();
+    stop = null;
   });
+  document.addEventListener('click', onSwitch);
+  wide.addEventListener('change', restart);
 </script>
 
 <style>
@@ -128,7 +250,7 @@ const usedAt = await usedAtBySkill();
     }
   }
 
-  /* Plays when the script below marks the item with `data-inview`. */
+  /* Plays when the script marks the item with `data-inview`. */
   @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
     .skill-item {
       animation: rise 400ms cubic-bezier(0.2, 0.7, 0.3, 1) both paused;
@@ -137,6 +259,423 @@ const usedAt = await usedAtBySkill();
 
     .skill-item[data-inview] {
       animation-play-state: running;
+    }
+  }
+</style>
+
+<!-- Global: the skill graph styles elements of `SkillCard.astro` and paths that a script makes. -->
+<style is:global>
+  /* ---- the two views ---- */
+
+  .skills .graph-only,
+  .skills .chip-link,
+  .skills .view-switch {
+    display: none;
+  }
+
+  .skills .category-title > a {
+    color: inherit;
+  }
+
+  /* The view switch needs a wide screen and a script: only then a second view exists. */
+  @media (min-width: 64rem) and (scripting: enabled) {
+    .skills .view-switch {
+      display: flex;
+      width: fit-content;
+      margin: 0 auto 2rem;
+      padding: 0.2rem;
+      border: 1px solid color-mix(in oklab, var(--color-paper) 15%, transparent);
+      border-radius: 9999px;
+      background: color-mix(in oklab, var(--color-ink-soft) 92%, transparent);
+      font-size: 0.875rem;
+    }
+
+    .skills .view-switch > a {
+      padding: 0.3rem 1rem;
+      border-radius: 9999px;
+      color: var(--color-muted);
+      transition:
+        color 200ms,
+        background-color 200ms;
+    }
+
+    .skills .view-switch > a:hover {
+      color: var(--color-paper);
+    }
+
+    .skills .view-switch > a[aria-current] {
+      background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+      color: var(--color-paper);
+    }
+  }
+
+  /* ---- skill graph: one viewport, each node is a point with its content centred on it ---- */
+
+  [data-skills-view='graph'] {
+    /* `flow-root`: the margin of a category must not move the graph down. */
+    display: flow-root;
+    position: relative;
+    max-width: none;
+    height: calc(100dvh - var(--spacing-nav));
+    padding: 0;
+    overflow: clip;
+  }
+
+  [data-skills-view='graph'] .graph-only {
+    display: block;
+  }
+
+  [data-skills-view='graph'] .view-switch {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    z-index: 4;
+    margin: 0;
+    translate: -50% 0;
+  }
+
+  /* Out of view, and still the heading of the page for a screen reader. */
+  [data-skills-view='graph'] .skills-intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-skills-view='graph'] .skills-intro > a {
+    display: none;
+  }
+
+  [data-skills-view='graph'] [data-graph-wires] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-skills-view='graph'] :is(h2, li)[data-graph-node] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    width: 0;
+    height: 0;
+    margin: 0;
+    animation: none;
+    transition:
+      opacity 300ms,
+      visibility 300ms;
+  }
+
+  [data-skills-view='graph'] :is([data-graph-node], [data-graph-arrow])[data-gone] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* ---- wires ---- */
+
+  [data-graph-wires] path {
+    fill: none;
+    stroke: color-mix(in oklab, #d9b25a 40%, transparent);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition:
+      stroke 300ms,
+      opacity 300ms;
+  }
+
+  [data-graph-wires] path[data-gone] {
+    opacity: 0;
+  }
+
+  /* A wire to an arrow is not a wire to a skill: dotted, in the cool colour. */
+  [data-graph-wires] .nav:not(.head) {
+    stroke-dasharray: 2 7;
+    stroke-width: 1.75;
+  }
+
+  [data-graph-wires] .nav {
+    stroke: color-mix(in oklab, var(--color-subtle) 75%, transparent);
+  }
+
+  [data-graph-wires] path[data-on] {
+    stroke: color-mix(in oklab, var(--color-accent) 85%, transparent);
+  }
+
+  /* The arrow head is the end of its wire: same colour, three times as thick. */
+  [data-graph-wires] .head {
+    stroke-width: 3.75;
+  }
+
+  [data-graph-wires] .pulse {
+    stroke: var(--color-paper);
+    stroke-width: 2;
+    transition: none;
+  }
+
+  /* ---- category node: the link in the heading is a pill ---- */
+
+  [data-skills-view='graph'] .category-title::after {
+    content: none;
+  }
+
+  [data-skills-view='graph'] .category-title > a {
+    position: absolute;
+    top: 0;
+    left: 0;
+    translate: -50% -50%;
+    padding: 0.4rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--color-paper) 18%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-ink-soft) 93%, transparent);
+    font-size: 1.15rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--color-accent);
+    transition:
+      border-color 300ms,
+      color 300ms;
+  }
+
+  [data-skills-view='graph'] .category-title[data-on] > a {
+    border-color: color-mix(in oklab, var(--color-accent) 75%, transparent);
+    color: var(--color-paper);
+  }
+
+  /* ---- skill node: one skill card that is small (chip) or full (card) ---- */
+
+  [data-skills-view='graph'] .skill-card {
+    --morph: 600ms cubic-bezier(0.3, 0.7, 0.3, 1);
+    position: absolute;
+    top: 0;
+    left: 0;
+    translate: -50% -50%;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: color-mix(in oklab, var(--color-ink-soft) 93%, transparent);
+    transition:
+      width var(--morph),
+      height var(--morph),
+      padding var(--morph),
+      gap var(--morph),
+      border-radius var(--morph),
+      border-color 300ms;
+  }
+
+  /* The URL of a graph view does not move `:target`, so the lit card is `data-on` only. */
+  [data-skills-view='graph'] .skill-card:target {
+    border-color: color-mix(in oklab, var(--color-paper) 15%, transparent);
+    background-image: none;
+  }
+
+  [data-skills-view='graph'] [data-node-mode='chip'] > .skill-card {
+    width: var(--chip-w);
+    height: var(--chip-h);
+    gap: 0;
+    padding: 0.2rem 0.65rem;
+    border-radius: calc(var(--chip-h) / 2);
+  }
+
+  [data-skills-view='graph'] [data-node-mode='card'] > .skill-card {
+    width: var(--card-w);
+    height: var(--card-h);
+    gap: 0.4rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.9rem;
+  }
+
+  /* A narrow meter, so that the card stays small. */
+  [data-skills-view='graph'] .skill-card-detail > [aria-hidden] > span {
+    width: 0.5rem;
+  }
+
+  /* A link to an anchor of the graph must not scroll the page. */
+  [data-skills-view='graph'] :is(section, .skill-card) {
+    scroll-margin-top: 100dvh;
+  }
+
+  /* For the read of the two sizes: the natural size, with no transition. */
+  [data-skills-view='graph'][data-measure] .skill-card {
+    width: auto;
+    height: auto;
+  }
+
+  /* A transition in progress gives the size of the other mode. */
+  [data-skills-view='graph'][data-measure] .skill-card,
+  [data-skills-view='graph'][data-measure] .skill-card * {
+    transition: none !important;
+  }
+
+  [data-skills-view='graph'][data-measure] [data-node-mode='card'] > .skill-card {
+    width: 14rem;
+  }
+
+  [data-skills-view='graph'] [data-on] > .skill-card,
+  [data-skills-view='graph'] .chip-link:focus-visible + .skill-card {
+    border-color: color-mix(in oklab, var(--color-accent) 75%, transparent);
+  }
+
+  [data-skills-view='graph'] .skill-card-title {
+    min-height: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      font-size var(--morph),
+      gap var(--morph),
+      color var(--morph);
+  }
+
+  [data-skills-view='graph'] .skill-card-icon {
+    transition:
+      width var(--morph),
+      height var(--morph);
+  }
+
+  [data-skills-view='graph'] [data-node-mode='chip'] .skill-card-title {
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--color-muted);
+  }
+
+  [data-skills-view='graph'] [data-node-mode='chip'][data-on] .skill-card-title {
+    color: var(--color-paper);
+  }
+
+  [data-skills-view='graph'] [data-node-mode='chip'] .skill-card-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  [data-skills-view='graph'] [data-node-mode='card'] .skill-card-title {
+    gap: 0.55rem;
+    font-size: 1.15rem;
+  }
+
+  [data-skills-view='graph'] [data-node-mode='card'] .skill-card-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  /* The arrow of a skill article grows out of the name. */
+  [data-skills-view='graph'] .skill-card-go {
+    display: inline-block;
+    max-width: 1.5em;
+    overflow: hidden;
+    vertical-align: bottom;
+    transition:
+      max-width var(--morph),
+      margin var(--morph),
+      opacity var(--morph);
+  }
+
+  [data-skills-view='graph'] [data-node-mode='chip'] .skill-card-go {
+    max-width: 0;
+    margin: 0;
+    opacity: 0;
+  }
+
+  [data-skills-view='graph'] .skill-card-detail {
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    white-space: normal;
+    transition: opacity 300ms 300ms;
+  }
+
+  /* Out of the flow in a chip, so that the details do not make the chip larger. */
+  [data-skills-view='graph'] [data-node-mode='chip'] .skill-card-detail {
+    position: absolute;
+    top: 100%;
+    left: 0.9rem;
+    width: 12rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 150ms;
+  }
+
+  /* The meter fills each time the skill becomes a card. */
+  [data-skills-view='graph'] [data-node-mode='chip'] .meter-on {
+    animation: none;
+  }
+
+  [data-skills-view='graph'] [data-node-mode='card'] .meter-on {
+    animation-play-state: running;
+  }
+
+  /* The link of a small node covers it; the card below is inert in that mode. */
+  [data-skills-view='graph'] [data-node-mode='chip'] > .chip-link {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--chip-w);
+    height: var(--chip-h);
+    translate: -50% -50%;
+    border-radius: 9999px;
+  }
+
+  /* A pulse arrived: the border shows the accent colour, then fades back. */
+  @keyframes graph-flash {
+    from {
+      border-color: var(--color-accent);
+    }
+  }
+
+  [data-skills-view='graph'] [data-flash] > :is(a, .skill-card) {
+    animation: graph-flash 450ms ease-out;
+  }
+
+  /* ---- arrows: the head is in the SVG, the link holds the label above it ---- */
+
+  [data-skills-view='graph'] .graph-arrow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    width: 0;
+    height: 0;
+    color: var(--color-paper);
+    transition:
+      opacity 300ms,
+      visibility 300ms;
+  }
+
+  [data-skills-view='graph'] .graph-arrow::before {
+    content: '';
+    position: absolute;
+    inset: -1.75rem;
+  }
+
+  [data-skills-view='graph'] .graph-arrow > span {
+    position: absolute;
+    bottom: 1.1rem;
+    left: 0;
+    translate: calc(-50% + var(--shift, 0px)) 0;
+    transform-origin: center bottom;
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      scale 200ms,
+      color 200ms;
+  }
+
+  [data-skills-view='graph'] .graph-arrow:is(:hover, :focus-visible) > span {
+    scale: 1.2;
+    color: var(--color-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-skills-view='graph']
+      :is(.skill-card, .skill-card-title, .skill-card-icon, .skill-card-go),
+    [data-skills-view='graph'] :is([data-graph-node], .graph-arrow, .graph-arrow > span) {
+      transition: none;
     }
   }
 </style>
