@@ -74,6 +74,11 @@ The view of the skills page that shows one category, with the CPU in the place o
 the skill cards of that category around it.
 _Avoid_: Detail view, zoomed-in view, stage
 
+**List view**:
+The view of the skills page that shows all categories and all skill cards below each other, with
+no skill graph.
+_Avoid_: Simplified view, text view, long page, plain view
+
 **CPU**:
 The 3D model of a processor package, seen from above.
 _Avoid_: Chip, processor, package
