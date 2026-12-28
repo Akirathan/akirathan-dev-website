@@ -199,12 +199,6 @@ const arrows = ['root', 'prev', 'next'];
   const PUSH = { radius: 110, reach: 7 };
   /** Enlargement of the skill graph in a category view. */
   const ZOOM = 3.2;
-  /**
-   * The skills of a category stand in a fan around its node, `step` degrees apart. In a category
-   * view the fan opens by `stretch` at most, and no card comes nearer than `clear` degrees to an
-   * arrow.
-   */
-  const FAN = { step: 26, widest: 250, stretch: 1.3, clear: 15 };
   const SETTLE_MS = 650;
   const ROOT = -1;
 
@@ -544,7 +538,7 @@ const arrows = ['root', 'prev', 'next'];
         layout.set(cat, { x, y, w: cat.chip.w, h: cat.chip.h });
         const out = Math.atan2(y, x);
         const mine = skills.filter((s) => s.cat === k);
-        const spread = Math.min(FAN.widest, mine.length * FAN.step) * (Math.PI / 180);
+        const spread = Math.min(170, mine.length * 26) * (Math.PI / 180);
         mine.forEach((skill, i) => {
           const at = out + (mine.length === 1 ? 0 : (i / (mine.length - 1) - 0.5) * spread);
           let radius = 105;
@@ -595,37 +589,62 @@ const arrows = ['root', 'prev', 'next'];
       const arrows = arrowsOf(k, world);
       const a = width / 2 - mine[0].card.w / 2 - 70;
       const b = height / 2 - mine[0].card.h / 2 - 50;
-      // Each card stands in the direction that its small skill node has from the category node.
-      // The fan only opens as far as the cards need, so that each skill stays at its place.
+      const window = (17 * Math.PI) / 180;
+      const samples: { x: number; y: number; at: number }[] = [];
+      let length = 0;
+      const steps = 720;
+      for (let i = 0; i < steps; i++) {
+        const t = -Math.PI + (i / steps) * Math.PI * 2;
+        const x = a * Math.cos(t);
+        const y = b * Math.sin(t);
+        const angle = Math.atan2(y, x);
+        const blocked = arrows.some(
+          (arrow) =>
+            Math.abs(Math.atan2(Math.sin(angle - arrow.angle), Math.cos(angle - arrow.angle))) <
+            window,
+        );
+        if (blocked) {
+          continue;
+        }
+        const last = samples[samples.length - 1];
+        if (last) {
+          length += Math.min(Math.hypot(x - last.x, y - last.y), 12);
+        }
+        samples.push({ x, y, at: length });
+      }
+      const slots = mine.map((_, i) => {
+        const want = ((i + 0.5) / mine.length) * length;
+        return samples.find((sample) => sample.at >= want) ?? samples[samples.length - 1];
+      });
+      // The cards keep the order that the small skill nodes have around their category node, and
+      // the ring turns to the place where the nodes move the least.
       function turn(angle: number): number {
         return Math.atan2(Math.sin(angle), Math.cos(angle));
       }
       const centre = world.get(cats[k])!;
       const out = Math.atan2(centre.y, centre.x);
-      function offsetOf(skill: GraphNode): number {
+      function angleOf(skill: GraphNode): number {
         const box = world.get(skill)!;
         return turn(Math.atan2(box.y - centre.y, box.x - centre.x) - out);
       }
-      const widest = Math.max(...mine.map((skill) => Math.abs(offsetOf(skill))), 0.01);
-      const stretch = Math.min(FAN.stretch, (Math.PI * 0.86) / widest);
-      const clear = (FAN.clear * Math.PI) / 180;
-      const layout = new Map<GraphNode, Box>();
-      for (const skill of mine) {
-        let angle = out + offsetOf(skill) * stretch;
-        for (const arrow of arrows) {
-          const gap = turn(angle - arrow.angle);
-          if (Math.abs(gap) < clear) {
-            angle = arrow.angle + (gap < 0 ? -clear : clear);
-          }
-        }
-        const radius = (a * b) / Math.hypot(b * Math.cos(angle), a * Math.sin(angle));
-        layout.set(skill, {
-          x: radius * Math.cos(angle),
-          y: radius * Math.sin(angle),
-          w: skill.card.w,
-          h: skill.card.h,
-        });
+      const ordered = [...mine].sort((a, b) => angleOf(a) - angleOf(b));
+      function cost(shift: number): number {
+        return ordered.reduce((sum, skill, i) => {
+          const slot = slots[(i + shift) % slots.length];
+          return sum + Math.abs(turn(Math.atan2(slot.y, slot.x) - out - angleOf(skill)));
+        }, 0);
       }
+      let shift = 0;
+      for (let candidate = 1; candidate < slots.length; candidate++) {
+        if (cost(candidate) < cost(shift)) {
+          shift = candidate;
+        }
+      }
+      const layout = new Map<GraphNode, Box>();
+      ordered.forEach((skill, i) => {
+        const spot = slots[(i + shift) % slots.length];
+        layout.set(skill, { x: spot.x, y: spot.y, w: skill.card.w, h: skill.card.h });
+      });
       const fixed: Box[] = [
         { x: 0, y: 0, w: 250, h: 250, fixed: true },
         // The label stands above the arrow head.
