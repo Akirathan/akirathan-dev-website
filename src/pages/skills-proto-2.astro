@@ -5,7 +5,8 @@
  * Question: does a skill graph work, where the CPU is the active node? Full graph view: the CPU
  * in the centre, wires to the category nodes, wires from there to small skill nodes. Category
  * view: the CPU takes the place of the category node, with the full skill cards around it.
- * Variants in the URL: `?physics=on|off`, `?marker=arrow|cpu`, `?cards=full|compact`.
+ * Variants in the URL: `?physics=on|off`, `?marker=arrow|cpu`, `?cards=full|compact`,
+ * `?cpu=80|90|100`, `?pulses=calm|busy`.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CpuScene from '../components/CpuScene.astro';
@@ -75,9 +76,6 @@ const arrows = ['root', 'prev', 'next'];
 
     {arrows.map((name) => (
       <button data-arrow={name} class="arrow">
-        <svg viewBox="0 0 44 44" aria-hidden="true">
-          <path d="M6 22H34M22 9L35 22L22 35" />
-        </svg>
         <span class="arrow-label">
           <span class="cpu-marker" aria-hidden="true" />
           <span data-arrow-text />
@@ -101,6 +99,17 @@ const arrows = ['root', 'prev', 'next'];
       cards
       <button data-set="cards:full">full</button>
       <button data-set="cards:compact">compact</button>
+    </span>
+    <span>
+      CPU in full graph view
+      <button data-set="cpu:80">80%</button>
+      <button data-set="cpu:90">90%</button>
+      <button data-set="cpu:100">100%</button>
+    </span>
+    <span>
+      pulses
+      <button data-set="pulses:calm">calm</button>
+      <button data-set="pulses:busy">busy</button>
     </span>
     <output data-readout></output>
   </div>
@@ -133,6 +142,19 @@ const arrows = ['root', 'prev', 'next'];
     kind: 'root' | 'skill' | 'ring';
     /** Trace end of the CPU that this wire starts at, or -1. */
     end: number;
+    /** The arrow head, for a wire that can end at the border. */
+    head: SVGPathElement | null;
+    /** The drawn line, and the node at its far end. */
+    line: { ax: number; ay: number; bx: number; by: number };
+    far: GraphNode;
+  }
+
+  interface Pulse {
+    wire: Wire;
+    path: SVGPathElement;
+    start: number;
+    /** Runs again and again, for the wire of the arrow under the pointer. */
+    loop: boolean;
   }
 
   interface Box {
@@ -143,7 +165,19 @@ const arrows = ['root', 'prev', 'next'];
     fixed?: boolean;
   }
 
-  const DEFAULTS: Record<string, string> = { physics: 'on', marker: 'arrow', cards: 'full' };
+  const DEFAULTS: Record<string, string> = {
+    physics: 'on',
+    marker: 'arrow',
+    cards: 'full',
+    cpu: '90',
+    pulses: 'calm',
+  };
+  /** A wire to a hidden node ends this far from the border, in an arrow head of `head` px. */
+  const ARROW = { inset: 72, head: 13, barb: 0.6 };
+  /** A dash of `dash` px that runs at `speed` px/s. */
+  const PULSE = { dash: 46, speed: 520 };
+  /** Shortest and longest wait between two random pulses, ms. */
+  const PULSE_WAIT: Record<string, [number, number]> = { calm: [1500, 4000], busy: [350, 1000] };
   /** Spring to the rest position; `damping` is critical for `stiffness`. */
   const SPRING = { stiffness: 60, damping: 15.5 };
   /** The pointer pushes nodes inside `radius` by at most `reach` px. */
@@ -195,6 +229,11 @@ const arrows = ['root', 'prev', 'next'];
     let blend = 0;
     let blendTarget = 0;
     let settleTimer = 0;
+    let pulseTimer = 0;
+    let pulses: Pulse[] = [];
+    let hotWire: Wire | null = null;
+    const cpuEl = canvas.parentElement!;
+    cpuEl.style.transition = 'scale 650ms cubic-bezier(0.3, 0.7, 0.3, 1)';
     let width = 0;
     let height = 0;
     const pointer = { x: 0, y: 0, active: false };
@@ -205,12 +244,21 @@ const arrows = ['root', 'prev', 'next'];
 
     // ---- wires ----
 
-    function addWire(from: GraphNode, to: GraphNode, kind: Wire['kind']): Wire {
+    function svgPath(): SVGPathElement {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('pathLength', '1');
-      path.dataset.kind = kind;
       svg.append(path);
-      return { path, from, to, kind, end: -1 };
+      return path;
+    }
+
+    function addWire(from: GraphNode, to: GraphNode, kind: Wire['kind']): Wire {
+      const path = svgPath();
+      path.dataset.kind = kind;
+      let head: SVGPathElement | null = null;
+      if (kind !== 'skill') {
+        head = svgPath();
+        head.toggleAttribute('data-head', true);
+      }
+      return { path, from, to, kind, end: -1, head, line: { ax: 0, ay: 0, bx: 0, by: 0 }, far: to };
     }
 
     const wires: Wire[] = [
@@ -221,6 +269,14 @@ const arrows = ['root', 'prev', 'next'];
 
     function cpuNode(): GraphNode {
       return view === ROOT ? root : cats[view];
+    }
+
+    function cpuScale(): number {
+      return view === ROOT ? Number(option('cpu')) / 100 : 1;
+    }
+
+    function arrowOf(node: GraphNode): HTMLElement | undefined {
+      return arrowEls.find((el) => el.dataset.target === `${node.cat}`);
     }
 
     /** Gives each wire of the CPU the free trace end that is nearest to its direction. */
@@ -257,25 +313,131 @@ const arrows = ['root', 'prev', 'next'];
 
     function drawWires() {
       const half = canvas.clientWidth / 2;
+      const scale = cpuScale();
       const here = cpuNode();
       for (const wire of wires) {
         // A wire of the CPU runs away from the CPU, so that a pulse on it runs to the border.
         const reversed = wire.to === here;
         const a = reversed ? wire.to : wire.from;
         const b = reversed ? wire.from : wire.to;
-        let x = a.x;
-        let y = a.y;
+        const mine = a === here;
+        let ax = a.x;
+        let ay = a.y;
+        let bx = b.x;
+        let by = b.y;
         const end = screenEnds?.[wire.end];
-        if (a === here && end) {
-          x += (end.x - half) * blend;
-          y += (end.y - half) * blend;
+        if (mine && end) {
+          ax += (end.x - half) * scale * blend;
+          ay += (end.y - half) * scale * blend;
         }
-        wire.path.setAttribute('d', `M${x} ${y}L${b.x} ${b.y}`);
-        wire.path.toggleAttribute('data-on', lit !== null && (a === lit || b === lit));
-        if (wire.kind === 'ring') {
-          wire.path.toggleAttribute('data-show', view !== ROOT && (a === here || b === here));
+        // In a category view, a wire to a hidden node ends at the border, in an arrow head.
+        const toArrow = mine && view !== ROOT && wire.head !== null;
+        if (toArrow) {
+          const angle = Math.atan2(by, bx);
+          const tip = borderPoint(angle, ARROW.inset);
+          if (Math.hypot(tip.x, tip.y) < Math.hypot(bx, by)) {
+            bx = tip.x;
+            by = tip.y;
+          }
+          const barbs = [-1, 1].map((side) => {
+            const at = angle + Math.PI + side * ARROW.barb;
+            return `${bx + ARROW.head * Math.cos(at)} ${by + ARROW.head * Math.sin(at)}`;
+          });
+          wire.head!.setAttribute('d', `M${barbs[0]}L${bx} ${by}L${barbs[1]}`);
+          const arrow = arrowOf(b);
+          if (arrow) {
+            arrow.style.translate = `${bx}px ${by}px`;
+          }
         }
+        wire.line = { ax, ay, bx, by };
+        wire.far = b;
+        const on = wire === hotWire || (lit !== null && (a === lit || b === lit));
+        wire.path.setAttribute('d', `M${ax} ${ay}L${bx} ${by}`);
+        wire.path.toggleAttribute('data-on', on);
+        wire.path.toggleAttribute('data-gone', view === ROOT ? wire.kind === 'ring' : !mine);
+        wire.head?.toggleAttribute('data-on', on);
+        wire.head?.toggleAttribute('data-show', toArrow);
       }
+    }
+
+    // ---- pulses ----
+
+    function startPulse(wire: Wire, loop = false) {
+      const path = svgPath();
+      path.setAttribute('pathLength', '1');
+      path.toggleAttribute('data-pulse', true);
+      pulses.push({ wire, path, start: performance.now(), loop });
+    }
+
+    function endPulse(pulse: Pulse) {
+      pulse.path.remove();
+      pulses = pulses.filter((other) => other !== pulse);
+    }
+
+    function flash(node: GraphNode) {
+      node.el.toggleAttribute('data-flash', false);
+      // A read of the layout between the two changes starts the animation again.
+      void node.el.offsetWidth;
+      node.el.toggleAttribute('data-flash', true);
+    }
+
+    /** At a category node, the pulse continues on a random wire to one of its skills. */
+    function arrive(wire: Wire) {
+      const node = wire.far;
+      flash(node);
+      if (view !== ROOT || node.kind !== 'cat') {
+        return;
+      }
+      const onward = wires.filter((next) => next.kind === 'skill' && next.from === node);
+      startPulse(onward[Math.floor(Math.random() * onward.length)]);
+    }
+
+    function stepPulses(now: number) {
+      for (const pulse of [...pulses]) {
+        const { ax, ay, bx, by } = pulse.wire.line;
+        const length = Math.hypot(bx - ax, by - ay) || 1;
+        const dash = Math.min(0.5, PULSE.dash / length);
+        let t = (now - pulse.start) / (((length + PULSE.dash) / PULSE.speed) * 1000);
+        if (t >= 1 && !pulse.loop) {
+          endPulse(pulse);
+          arrive(pulse.wire);
+          continue;
+        }
+        if (t >= 1) {
+          pulse.start = now;
+          t = 0;
+        }
+        pulse.path.setAttribute('d', `M${ax} ${ay}L${bx} ${by}`);
+        pulse.path.style.strokeDasharray = `${dash} 2`;
+        pulse.path.style.strokeDashoffset = `${dash - t * (1 + dash)}`;
+      }
+    }
+
+    function randomPulse() {
+      const calm = option('pulses') === 'calm';
+      const running = pulses.some((pulse) => !pulse.loop);
+      if (document.hidden || !graph.hasAttribute('data-settled') || (calm && running)) {
+        return;
+      }
+      const here = cpuNode();
+      const from = wires.filter((wire) =>
+        view === ROOT ? wire.kind === 'root' : wire.kind === 'skill' && wire.from === here,
+      );
+      startPulse(from[Math.floor(Math.random() * from.length)]);
+    }
+
+    function schedulePulse() {
+      if (reducedMotion) {
+        return;
+      }
+      const [shortest, longest] = PULSE_WAIT[option('pulses')];
+      pulseTimer = window.setTimeout(
+        () => {
+          randomPulse();
+          schedulePulse();
+        },
+        shortest + Math.random() * (longest - shortest),
+      );
     }
 
     // ---- layout ----
@@ -340,7 +502,8 @@ const arrows = ['root', 'prev', 'next'];
       const rx = Math.min(width * 0.27, 340);
       const ry = Math.min(height * 0.3, 200);
       const layout = new Map<GraphNode, Box>();
-      layout.set(root, { x: 0, y: 0, w: 230, h: 230, fixed: true });
+      const chip = 230 * cpuScale();
+      layout.set(root, { x: 0, y: 0, w: chip, h: chip, fixed: true });
       cats.forEach((cat, k) => {
         const angle = ((k * 60 - 120) * Math.PI) / 180;
         const x = rx * Math.cos(angle);
@@ -389,7 +552,7 @@ const arrows = ['root', 'prev', 'next'];
       ];
       return targets.map(([name, box, target, label]) => {
         const angle = Math.atan2(box.y - here.y, box.x - here.x);
-        return { name, angle, target, label, ...borderPoint(angle, 58) };
+        return { name, angle, target, label, ...borderPoint(angle, ARROW.inset) };
       });
     }
 
@@ -430,7 +593,8 @@ const arrows = ['root', 'prev', 'next'];
       });
       const fixed: Box[] = [
         { x: 0, y: 0, w: 250, h: 250, fixed: true },
-        ...arrows.map((arrow) => ({ x: arrow.x, y: arrow.y, w: 130, h: 76, fixed: true })),
+        // The label stands above the arrow head.
+        ...arrows.map((arrow) => ({ x: arrow.x, y: arrow.y - 20, w: 190, h: 84, fixed: true })),
       ];
       relax([...layout.values(), ...fixed], 10, 14);
       return layout;
@@ -459,12 +623,16 @@ const arrows = ['root', 'prev', 'next'];
       const origin = view === ROOT ? { x: 0, y: 0 } : world.get(cats[view])!;
       const zoom = view === ROOT ? 1 : ZOOM;
       const ring = view === ROOT ? null : ringLayout(view, world);
+      cpuEl.style.scale = `${cpuScale()}`;
       for (const node of nodes) {
         const box = ring?.get(node) ?? world.get(node)!;
         node.tx = ring?.has(node) ? box.x : (box.x - origin.x) * zoom;
         node.ty = ring?.has(node) ? box.y : (box.y - origin.y) * zoom;
         node.el.dataset.mode = ring?.has(node) ? 'card' : 'chip';
-        node.el.toggleAttribute('data-hidden', node === cpuNode());
+        node.el.toggleAttribute(
+          'data-hidden',
+          node === cpuNode() || (ring !== null && !ring.has(node)),
+        );
         if (reducedMotion) {
           node.x = node.tx;
           node.y = node.ty;
@@ -476,10 +644,13 @@ const arrows = ['root', 'prev', 'next'];
       if (view !== ROOT) {
         for (const arrow of arrowsOf(view, world)) {
           const el = arrowEls.find((candidate) => candidate.dataset.arrow === arrow.name)!;
-          el.style.translate = `${arrow.x}px ${arrow.y}px`;
-          el.style.setProperty('--angle', `${arrow.angle}rad`);
           el.dataset.target = `${arrow.target}`;
           el.querySelector('[data-arrow-text]')!.textContent = arrow.label;
+          // Keeps the label on the screen when the arrow is near the left or right border.
+          const label = el.querySelector<HTMLElement>('.arrow-label')!;
+          const reach = width / 2 - 12 - label.offsetWidth / 2;
+          const shift = Math.min(reach, Math.max(-reach, arrow.x)) - arrow.x;
+          el.style.setProperty('--shift', `${shift}px`);
         }
       }
       const largest = cats.reduce(
@@ -536,6 +707,10 @@ const arrows = ['root', 'prev', 'next'];
       wantedSlug = slug;
       pinned = null;
       lit = null;
+      hotWire = null;
+      for (const pulse of pulses) {
+        endPulse(pulse);
+      }
       markLit();
       blend = 0;
       blendTarget = 0;
@@ -622,14 +797,22 @@ const arrows = ['root', 'prev', 'next'];
     function onOver(event: PointerEvent) {
       const arrow = (event.target as HTMLElement).closest<HTMLElement>('[data-arrow]');
       const here = cpuNode();
-      for (const wire of wires) {
-        const other = wire.from === here ? wire.to : wire.from;
-        const mine =
-          arrow !== null &&
-          (wire.from === here || wire.to === here) &&
-          ((other.kind === 'root' && arrow.dataset.target === `${ROOT}`) ||
-            (wire.kind === 'ring' && arrow.dataset.target === `${other.cat}`));
-        wire.path.toggleAttribute('data-pulse', mine);
+      const hot =
+        wires.find(
+          (wire) =>
+            arrow !== null &&
+            wire.head !== null &&
+            (wire.from === here || wire.to === here) &&
+            arrow === arrowOf(wire.from === here ? wire.to : wire.from),
+        ) ?? null;
+      if (hot !== hotWire) {
+        for (const pulse of pulses.filter((other) => other.loop)) {
+          endPulse(pulse);
+        }
+        hotWire = hot;
+        if (hot && !reducedMotion) {
+          startPulse(hot, true);
+        }
       }
       const node = nodeOf(event.target) ?? pinned;
       if (node !== lit && graph.hasAttribute('data-settled')) {
@@ -698,6 +881,7 @@ const arrows = ['root', 'prev', 'next'];
       }
       blend += (blendTarget - blend) * Math.min(1, dt * 7);
       drawWires();
+      stepPulses(now);
       frameId = requestAnimationFrame(frame);
     }
 
@@ -770,11 +954,13 @@ const arrows = ['root', 'prev', 'next'];
     window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onResize);
     frameId = requestAnimationFrame(frame);
+    schedulePulse();
 
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(pulseTimer);
       unsubscribe?.();
       switcher.removeEventListener('click', onSwitch);
       window.removeEventListener('hashchange', onHashChange);
@@ -818,39 +1004,46 @@ const arrows = ['root', 'prev', 'next'];
     fill: none;
     stroke: color-mix(in oklab, #d9b25a 40%, transparent);
     stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     transition:
       stroke 300ms,
       opacity 300ms;
   }
 
-  .g2 [data-wires] path[data-kind='ring'] {
+  .g2 [data-wires] path[data-gone] {
     opacity: 0;
-  }
-
-  .g2 [data-wires] path[data-kind='ring'][data-show] {
-    opacity: 1;
   }
 
   .g2 [data-wires] path[data-on] {
     stroke: color-mix(in oklab, var(--color-accent) 85%, transparent);
   }
 
-  @keyframes g2-pulse {
+  /* The arrow head is the end of its wire: same colour, three times as thick. */
+  .g2 [data-wires] path[data-head] {
+    stroke-width: 3.75;
+    opacity: 0;
+  }
+
+  .g2 [data-wires] path[data-head][data-show] {
+    opacity: 1;
+  }
+
+  .g2 [data-wires] path[data-pulse] {
+    stroke: var(--color-paper);
+    stroke-width: 2;
+    transition: none;
+  }
+
+  @keyframes g2-flash {
     from {
-      stroke-dashoffset: 0.12;
-    }
-    to {
-      stroke-dashoffset: -1;
+      border-color: var(--color-accent);
+      color: var(--color-paper);
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .g2 [data-wires] path[data-pulse] {
-      stroke: var(--color-paper);
-      stroke-width: 2;
-      stroke-dasharray: 0.12 1.2;
-      animation: g2-pulse 900ms linear infinite;
-    }
+  .g2 [data-flash] > * {
+    animation: g2-flash 450ms ease-out;
   }
 
   /* ---- nodes: a point, with the content centred on it ---- */
@@ -977,7 +1170,7 @@ const arrows = ['root', 'prev', 'next'];
     display: none;
   }
 
-  /* ---- arrows at the border ---- */
+  /* ---- arrows at the border: the head is in the SVG, this is the button and the label ---- */
 
   .g2 .arrow {
     position: absolute;
@@ -989,49 +1182,44 @@ const arrows = ['root', 'prev', 'next'];
     opacity: 0;
     pointer-events: none;
     cursor: pointer;
-    color: var(--color-paper);
-    transition:
-      opacity 300ms,
-      color 300ms;
+    color: var(--color-muted);
+    transition: opacity 300ms;
   }
 
   .g2 .arrow[data-show] {
-    opacity: 0.45;
+    opacity: 1;
     pointer-events: auto;
   }
 
-  .g2 .arrow[data-show]:hover,
-  .g2 .arrow[data-show]:focus-visible {
-    opacity: 1;
-    color: var(--color-accent);
-  }
-
-  .g2 .arrow > svg {
+  .g2 .arrow::before {
+    content: '';
     position: absolute;
-    top: -1.75rem;
-    left: -1.75rem;
-    width: 3.5rem;
-    height: 3.5rem;
-    rotate: var(--angle);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    inset: -1.75rem;
   }
 
-  /* The label stands on the inner side of the arrow, toward the centre of the screen. */
+  /* The label always stands above the arrow head. */
   .g2 .arrow-label {
     position: absolute;
-    top: 0;
+    bottom: 1.1rem;
     left: 0;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    translate: calc(-50% - cos(var(--angle)) * 7.5rem) calc(-50% - sin(var(--angle)) * 2.6rem);
-    font-size: 0.8rem;
+    gap: 0.45rem;
+    translate: calc(-50% + var(--shift, 0px)) 0;
+    transform-origin: center bottom;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
     font-weight: 600;
     white-space: nowrap;
+    transition:
+      scale 200ms,
+      color 200ms;
+  }
+
+  .g2 .arrow:hover .arrow-label,
+  .g2 .arrow:focus-visible .arrow-label {
+    scale: 1.2;
+    color: var(--color-accent);
   }
 
   .g2 .cpu-marker {
