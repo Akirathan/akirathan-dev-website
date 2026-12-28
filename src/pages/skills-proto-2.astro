@@ -184,7 +184,7 @@ const arrows = ['root', 'prev', 'next'];
     cpu: '90',
     pulses: 'calm',
     nav: 'both',
-    label: 'pill',
+    label: 'text',
   };
   /** A wire to a hidden node ends this far from the border, in an arrow head of `head` px. */
   const ARROW = { inset: 72, head: 13, barb: 0.6 };
@@ -601,10 +601,37 @@ const arrows = ['root', 'prev', 'next'];
         }
         samples.push({ x, y, at: length });
       }
-      const layout = new Map<GraphNode, Box>();
-      mine.forEach((skill, i) => {
+      const slots = mine.map((_, i) => {
         const want = ((i + 0.5) / mine.length) * length;
-        const spot = samples.find((sample) => sample.at >= want) ?? samples[samples.length - 1];
+        return samples.find((sample) => sample.at >= want) ?? samples[samples.length - 1];
+      });
+      // The cards keep the order that the small skill nodes have around their category node, and
+      // the ring turns to the place where the nodes move the least.
+      function turn(angle: number): number {
+        return Math.atan2(Math.sin(angle), Math.cos(angle));
+      }
+      const centre = world.get(cats[k])!;
+      const out = Math.atan2(centre.y, centre.x);
+      function angleOf(skill: GraphNode): number {
+        const box = world.get(skill)!;
+        return turn(Math.atan2(box.y - centre.y, box.x - centre.x) - out);
+      }
+      const ordered = [...mine].sort((a, b) => angleOf(a) - angleOf(b));
+      function cost(shift: number): number {
+        return ordered.reduce((sum, skill, i) => {
+          const slot = slots[(i + shift) % slots.length];
+          return sum + Math.abs(turn(Math.atan2(slot.y, slot.x) - out - angleOf(skill)));
+        }, 0);
+      }
+      let shift = 0;
+      for (let candidate = 1; candidate < slots.length; candidate++) {
+        if (cost(candidate) < cost(shift)) {
+          shift = candidate;
+        }
+      }
+      const layout = new Map<GraphNode, Box>();
+      ordered.forEach((skill, i) => {
+        const spot = slots[(i + shift) % slots.length];
         layout.set(skill, { x: spot.x, y: spot.y, w: skill.card.w, h: skill.card.h });
       });
       const fixed: Box[] = [
