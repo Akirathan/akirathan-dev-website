@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0002
+---
+
 # The skills page shows one category at a time on a stage
 
 On wide screens with JavaScript, the skills page shows the skill cards of one category at a time
