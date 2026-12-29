@@ -55,11 +55,16 @@ interface GraphNode {
   category: number;
   /** The URL fragment of the node. */
   id: string;
-  /** Position, speed, and rest position, px from the centre of the screen. */
+  /** Where the node is now, px from the centre of the screen. */
   x: number;
   y: number;
+  /** Velocity: how fast the node moves, px/s. */
   vx: number;
   vy: number;
+  /**
+   * Target: where the node comes to rest in the current view, px from the centre of the screen.
+   * The layout sets it; a spring then pulls `x` and `y` to it frame by frame (`stepNodes`).
+   */
   tx: number;
   ty: number;
   chip: Size;
