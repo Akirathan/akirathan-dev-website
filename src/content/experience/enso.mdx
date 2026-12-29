@@ -39,13 +39,13 @@ work covers the full pipeline, and all of it is open source in [Enso's public Gi
 - **JPMS migration.** Led the adoption of the Java Platform Module System across a mixed
   Java/Scala codebase to meet new [Truffle](???) requirements. Solved deep dependency, class-loader, and
   module-layer problems and delivered a fully modular engine. I presented this work at [GeeCON
-  Kraków 2024 conference](???). More details about this migration is in [JPMS/Migrate a fat JAR to a modular JAR](/jpms#migrate-a-fat-jar-to-a-modular-jar).
+  Kraków 2024 conference](???). More details about this migration are in [JPMS/Migrate a fat JAR to a modular JAR](/jpms#migrate-a-fat-jar-to-a-modular-jar).
 - **Language design.** Designed and implemented many language features. The two most significant: the `private` keyword for
   proper encapsulation, and the semantics of equality, hashing, and comparators.
 
 ## Native Image migration
 <Note>
-  General remarks about the Native Image technology is in this [article](/native-image).
+  General remarks about the Native Image technology are in this [article](/native-image).
 </Note>
 
 When I started at Enso, the startup of the engine took about 6 seconds on an average machine.
@@ -56,7 +56,7 @@ Migrating the core of the engine and the language interpreter to the native imag
 
 ### The hard part: 3rd party extensions
 
-The real challenge are *extensions* - Enso provides a polyglot extension mechanism where a user can import any 3rd party Java or Python code at runtime.
+The real challenge is *extensions* - Enso provides a polyglot extension mechanism where a user can import any 3rd party Java or Python code at runtime.
 You cannot compile such extensions ahead of time, you need to load them at runtime.
 Loading and executing Python code at runtime from an engine that is compiled with native image is not difficult - the [GraalPython](???) team already solved this issue upstream.
 But loading and executing Java code (JVM bytecode) from the engine compiled with native image is more interesting.
@@ -82,7 +82,7 @@ The sender serializes a *message* into a buffer in native memory, outside both m
 A message is a command object with its arguments, for example "load this class" or "invoke this method".
 Primitive values, Java strings, and other simple types are copied into the message.
 Other objects are represented by a *handle*: an opaque ID that identifies the object in the managed heap of the other VM.
-The receives deserializes the message, executes it, and serializes the result, or the exception along with its stack trace, as a reply.
+The receiver deserializes the message, executes it, and serializes the result, or the exception along with its stack trace, as a reply.
 The communication is synchronous and stays on the same thread.
 
 ### Exchange of data
@@ -95,14 +95,14 @@ So if Substrate passes an array to Hotspot, Hotspot must call Substrate at least
 
 After the migration was done, we managed to cut the startup time from about 6 seconds to about 200 milliseconds.
 
-Compiling your code that you have full control over with native image is simple.
+Compiling code that you have full control over with native image is simple.
 Executing bytecode from native image requires costly workarounds.
 
 Links to the source code:
-- [jvm-channel](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-channel/src/main/java) ... Booting the other VM and sends serializable messages to it.
-- [jvm-interop](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-interop/src/main/java) ... Representing other VM objects as local proxies and manages object handles.
+- [jvm-channel](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-channel/src/main/java) ... Boots the other VM and sends serializable messages to it.
+- [jvm-interop](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-interop/src/main/java) ... Represents other VM objects as local proxies and manages object handles.
 
-Huge shoutout goes to my [Jaroslav Tulach](???) for implementing the foundations of this entire mechanism.
+Huge shoutout goes to my former colleague [Jaroslav Tulach](???) for implementing the foundations of this entire mechanism.
 
 
 
