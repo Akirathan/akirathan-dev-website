@@ -1,15 +1,15 @@
 ---
 title: GraalVM Native Image
-tagline: Ahead of time complication of JVM bytecode
+tagline: Ahead-of-time compilation of JVM bytecode
 order: 4
 summary:
-  - Brings the advantages of the native code to the Java ecosystem.
+  - Brings the advantages of native code to the Java ecosystem.
   - Comes at a price when you add it to a Java project.
 ---
 
 [GraalVM Native Image](???) (nowadays usually called just _GraalVM_) is an ahead-of-time (AOT) compiler for Java.
-More specifically, as an input, it takes JVM bytecode, and as an output, it provides a standalone native code binary.
-It is an impressive piece of technology, as it allows to run Java code with very fast startup time and low memory usage.
+More specifically, it takes JVM bytecode as input and produces a standalone native binary as output.
+It is an impressive piece of technology: it lets you run Java code with a very fast startup and low memory usage.
 
 ## The cost of going native
 
@@ -17,61 +17,60 @@ In theory, Native Image looks great. But in practice, there are some non-trivial
 
 ### Java is still a _dynamic language_
 
-Java allows you to load new classes at runtime and to reflectively access their fields, among other things.
-To keep the binary small, Native Image has to strip the class information from it.
-Which means that reflection, or a class load triggers a runtime error.
-There is a workaround, though: run the program in the JVM mode with a [tracing agent](???) that records all reflective accesses and class loads into a bunch of JSON metadata files.
+Java allows you to load new classes at runtime and to access their fields reflectively, among other things.
+To keep the binary small, Native Image has to strip the class information from it, so reflection or a class load triggers a runtime error.
+There is a workaround, though: run the program in JVM mode with a [tracing agent](???) that records all reflective accesses and class loads into a bunch of JSON metadata files.
 Native Image can later use these files to selectively allow the dynamic features for some classes.
 
-So adding Native Image compilation to your Java project may not be for free, especially if your project uses a lot of these problematic dynamic features.
+So adding Native Image to your Java project may not come for free, especially if the project uses a lot of these problematic dynamic features.
 
-I still have to give a big shoutout to the Native Image team as they are spending a lot of time to ensure that usage of the Native Image is as smooth as possible:
+I still have to give a big shoutout to the Native Image team: they spend a lot of time on making Native Image as smooth to use as possible:
 
-- Runtime errors usually have a pretty descriptive messages.
-- They have provided a lot of the aforementioned metadata to some of the most popular 3rd party Java libraries, like [Spring boot](???), [Micronaut](???), etc.
+- Runtime errors usually have pretty descriptive messages.
+- They have provided a lot of this metadata for some of the most popular 3rd party Java libraries, like [Spring Boot](???), [Micronaut](???), etc.
 
 ### Builds are slow and resource hungry
 
-By a lot of resources, I mean a lot of resources - Rust compilation may seem like a super fast and resource free process compare to it.
-Building Native Image of [Enso](???) takes cca 4 minutes on Mac M4 Pro with CPU load converging to 100% and consumes as much as 16 GB of memory.
-We have encountered a lot of out of memory errors on our CI.
-That is not a bug, but rather an inherent drawback of how Native Image works - during building, it holds the entire call graph (all the places that are reachable from the entry point) in the memory.
-Which also means, that whenever you change just a single line of code, the entire Native Image has to be built from scratch.
+By a lot of resources, I mean a lot of resources: Rust compilation looks like a super fast and resource-free process compared to it.
+Building the native image of [Enso](???) takes about 4 minutes on a Mac with M4 Pro, with CPU load close to 100% and as much as 16 GB of memory.
+We ran into a lot of out-of-memory errors on our CI.
+That is not a bug, but an inherent drawback of how Native Image works: during the build, it holds the entire call graph (everything reachable from the entry point) in memory.
+This also means that whenever you change a single line of code, the entire native image has to be built from scratch.
 
-However, the intended use of Native Image is not building it locally every time.
-Locally, you develop and debug your application in the JVM mode.
-Once everything works, the Native Image should ideally be built just once for every platform on the CI and deployed.
+However, you are not supposed to build a native image locally every time.
+Locally, you develop and debug your application in JVM mode.
+Once everything works, the native image should ideally be built just once for every platform on the CI, and then deployed.
 This leads to the last drawback.
 
 ### AOT is yet another runtime mode
 
-And strictly speaking, AOT mode and JVM mode can run into different paths.
-You can even branch your own code based on the mode of execution with the [ImageInfo.inImageRuntimeCode](???) method call.
-So ideally, you should test your application in AOT mode, not only in JVM mode.
+Strictly speaking, AOT mode and JVM mode can take different code paths.
+You can even branch your own code on the execution mode with the [ImageInfo.inImageRuntimeCode](???) method call.
+So ideally, you should test your application in AOT mode too, not only in JVM mode.
 
-The impact of this is also yet another complication to now already complicated JVM build tools.
-Ideally, though, Native Image compilation should be as simple as a [Gradle plugin](??) or a [Maven plugin](??) with a bit of custom modifications.
+This also adds yet another complication to the already complicated JVM build tools.
+Ideally, though, Native Image compilation should be as simple as a [Gradle plugin](??) or a [Maven plugin](??) with a few custom modifications.
 
 ## Is it worth it?
 
 It heavily depends on the requirements of your project.
-Native Image's original main use case was microservices - you need fast startup and small memory footprint when using microservices.
+The original main use case of Native Image was microservices, where you need a fast startup and a small memory footprint.
 However, you can use Native Image pretty much anywhere Java is used.
-Just keep in mind that Java was not originally designed to be AOT compiled, so you will most likely need some tweaks to enable it.
+Just keep in mind that Java was not designed to be AOT compiled, so you will most likely need some tweaks to make it work.
 
 ### Does Native Image supersede Go?
 
-I believe that almost every use-case for Go is covered by Java + Native Image.
+I believe that Java + Native Image covers almost every use case for Go.
 
-My former colleague, [Jaroslav Tulach](???), presents a talk at various conferences with a catchy name - [Forget Go. Go, Java, go!](???).
-In that talk, he explains that a native binary produced by the Native Image has a similar properties to the binary produced by the Go compiler:
+My former colleague, [Jaroslav Tulach](???), gives a talk with a catchy name at various conferences: [Forget Go. Go, Java, go!](???).
+In that talk, he explains that a native binary produced by Native Image has similar properties to a binary produced by the Go compiler:
 
 - Fast startup.
 - Low memory footprint.
-- Memory safety - both have a garbage collector.
+- Memory safety: both have a garbage collector.
 - Similar size of the binary.
 - Similar speed of the executed code.
 
-In the old days prior to AI, programming in Java was usually cheaper and faster than programming in Go.
-So I would have personally suggested to "Forget Go. Go, Java, go!".
-Nowadays, for green field projects, I would prefer [Rust](/skills/rust) to either Go or Java + Native Image.
+In the old days before AI, programming in Java was usually cheaper and faster than programming in Go.
+So I would have said "Forget Go. Go, Java, go!" myself.
+Nowadays, for greenfield projects, I would prefer [Rust](/skills/rust) to both Go and Java + Native Image.
