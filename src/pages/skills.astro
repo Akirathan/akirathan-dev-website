@@ -39,9 +39,13 @@ const nodeHref = (skill: Skill) =>
       </a>
     </nav>
     <!-- Before the first paint: the same choice as `chooseView()` in the script below. -->
-    <script is:inline data-astro-rerun>
+    <script
+      is:inline
+      data-astro-rerun
+      define:vars={{ viewHook: hooks.skillsView, switchHook: hooks.viewSwitch }}
+    >
       (() => {
-        const root = document.querySelector('[data-skills-view]');
+        const root = document.querySelector(`[${viewHook}]`);
         let choice = new URLSearchParams(location.search).get('view');
         try {
           choice = choice || localStorage.getItem('skills-view');
@@ -50,9 +54,9 @@ const nodeHref = (skill: Skill) =>
         }
         const wide = matchMedia('(min-width: 64rem)').matches;
         const view = wide && choice !== 'list' ? 'graph' : 'list';
-        root.setAttribute('data-skills-view', view);
-        for (const link of root.querySelectorAll('[data-view-switch]')) {
-          if (link.getAttribute('data-view-switch') === view) {
+        root.setAttribute(viewHook, view);
+        for (const link of root.querySelectorAll(`[${switchHook}]`)) {
+          if (link.getAttribute(switchHook) === view) {
             link.setAttribute('aria-current', 'true');
           }
         }
