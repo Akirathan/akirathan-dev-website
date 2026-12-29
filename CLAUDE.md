@@ -67,7 +67,7 @@ src/
   components/        Astro components (and framework islands, if one is added)
   styles/global.css  Tailwind import, @theme tokens, base layer
   assets/            images imported by components; assets/skills/<slug>.png = skill icons
-  content/           MDX articles (experience/, topics/, skills/), validated by src/content.config.ts
+  content/           MDX texts (experience/, articles/, skills/), validated by src/content.config.ts
   data/skills.ts     skills as keywords; experience tags must match a skill label exactly
   gfx/               Three.js / shader code, loaded lazily on the client
   dom.ts             attribute names shared by markup and client scripts (hooks, states)
@@ -151,9 +151,9 @@ Whenever making changes to the text content, you can commit, but ensure that the
   navigation plays the wire burst (`astro:before-preparation`). Page content uses Astro's
   default cross-fade.
 - Content (text, project entries, links) belongs in content collections, not hard-coded deep
-  inside visual components. Articles are **MDX** files in `src/content/experience/` and
-  `src/content/topics/`, validated by the schemas in `src/content.config.ts`. MDX lets an
-  article import Astro components (for example from `src/components/mdx/`) for custom layout or
+  inside visual components. Long texts are **MDX** files in `src/content/experience/` and
+  `src/content/articles/`, validated by the schemas in `src/content.config.ts`. MDX lets a
+  text import Astro components (for example from `src/components/mdx/`) for custom layout or
   effects inside the text. In MDX, `{`, `}` and `<` in prose must be escaped or put in code spans.
 
 ## Graphics and animation rules

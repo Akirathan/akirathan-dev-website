@@ -7,6 +7,10 @@ the agents use for the parts of the site.
 
 ### Text
 
+**Article**:
+A long text about one subject, on its own page under `/articles`.
+_Avoid_: Topic, post, blog post
+
 **Article text**:
 The long, running text of an article page, written in MDX.
 _Avoid_: Prose, body copy, content text

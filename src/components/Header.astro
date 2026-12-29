@@ -1,11 +1,18 @@
 ---
 const links = [
   { href: '/#work', label: 'Work', section: '/work' },
-  { href: '/about', label: 'About', section: '/about' },
   { href: '/skills', label: 'Skills', section: '/skills' },
-  { href: '/contact', label: 'Contact', section: '/contact' },
-  { href: 'https://github.com/Akirathan', label: 'GitHub', external: true },
-  { href: 'https://www.linkedin.com/in/pavel-marek-56a517140/', label: 'LinkedIn', external: true },
+  { href: '/articles', label: 'Articles', section: '/articles' },
+  { href: '/about', label: 'About', section: '/about' },
+  // The footer links to the contact page on all screens.
+  { href: '/contact', label: 'Contact', section: '/contact', wideOnly: true },
+  { href: 'https://github.com/Akirathan', label: 'GitHub', external: true, wideOnly: true },
+  {
+    href: 'https://www.linkedin.com/in/pavel-marek-56a517140/',
+    label: 'LinkedIn',
+    external: true,
+    wideOnly: true,
+  },
 ];
 
 const path = Astro.url.pathname.replace(/\/$/, '');
@@ -28,9 +35,9 @@ function isCurrent(section: string | undefined): boolean {
       akirathan<span class="text-accent">.dev</span>
     </a>
     <nav aria-label="Main">
-      <ul class="flex items-center gap-4 text-sm text-muted sm:gap-5">
+      <ul class="flex items-center gap-3 text-sm text-muted sm:gap-5">
         {links.map((l) => (
-          <li class:list={[l.external && 'hidden sm:list-item']}>
+          <li class:list={[l.wideOnly && 'hidden sm:list-item']}>
             <a
               href={l.href}
               class="transition-colors hover:text-paper aria-[current]:text-paper"

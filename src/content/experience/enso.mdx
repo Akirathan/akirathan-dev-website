@@ -29,7 +29,7 @@ work covers the full pipeline, and all of it is open source in [Enso's public Gi
 
 - **Compiler and runtime engineering.** Work on the static and dynamic compiler, the interpreter,
   and the runtime instrumentation behind Enso's visual programming environment.
-- **Native Image migration.** Helped move the engine to [GraalVM Native Image](/native-image), which cut the startup
+- **Native Image migration.** Helped move the engine to [GraalVM Native Image](/articles/native-image), which cut the startup
   time and resource consumption significantly.
   See [Native Image migration](#native-image-migration).
 - **Benchmarking infrastructure.** Built a complete performance-benchmarking system, with
@@ -39,13 +39,13 @@ work covers the full pipeline, and all of it is open source in [Enso's public Gi
 - **JPMS migration.** Led the adoption of the Java Platform Module System across a mixed
   Java/Scala codebase to meet new [Truffle](https://www.graalvm.org/latest/graalvm-as-a-platform/language-implementation-framework/migration-to-java-modules/) requirements. Solved deep dependency, class-loader, and
   module-layer problems and delivered a fully modular engine. I presented this work at [GeeCON
-  Kraków 2024 conference](https://www.youtube.com/watch?v=63yPccoPGDc). More details about this migration are in [JPMS/Migrate a fat JAR to a modular JAR](/jpms#migrate-a-fat-jar-to-a-modular-jar).
+  Kraków 2024 conference](https://www.youtube.com/watch?v=63yPccoPGDc). More details about this migration are in [JPMS/Migrate a fat JAR to a modular JAR](/articles/jpms#migrate-a-fat-jar-to-a-modular-jar).
 - **Language design.** Designed and implemented many language features. The two most significant: the `private` keyword for
   proper encapsulation, and the semantics of equality, hashing, and comparators.
 
 ## Native Image migration
 <Note>
-  General remarks about the Native Image technology are in this [article](/native-image).
+  General remarks about the Native Image technology are in this [article](/articles/native-image).
 </Note>
 
 When I started at Enso, the engine took about 6 seconds to start on an average machine, and that was before it executed a single line of user code.

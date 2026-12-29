@@ -1,9 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content';
-import ArticleLayout from '../layouts/ArticleLayout.astro';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('topics');
+  const entries = await getCollection('articles');
   return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
@@ -16,10 +16,10 @@ const { title, tagline } = entry.data;
   headings={headings}
   title={title}
   description={tagline}
-  eyebrow="Beyond the CV"
+  eyebrow="Article"
   meta={tagline}
-  backHref="/#beyond-the-cv"
-  backLabel="Back"
+  backHref="/articles"
+  backLabel="Articles"
 >
   <Content />
 </ArticleLayout>
