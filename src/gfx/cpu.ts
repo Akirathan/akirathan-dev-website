@@ -99,8 +99,10 @@ export interface CpuHandle {
   lean(toward: LeanTarget | null): void;
   /**
    * One full turn around the horizontal axis of the screen, so that the pin side shows. Returns
-   * the duration in ms, or 0 when no flip starts (one runs already, or motion is reduced).
-   * `onHidden` runs at the half of the flip, when the lid faces away.
+   * the time in ms until the turn ends, or 0 when no flip starts (motion is reduced, or the
+   * scene does not run). `onHidden` runs at the half of the flip, when the lid faces away.
+   * During a flip, a new call replaces `onHidden` of the first half; in the second half it adds
+   * one more turn. Thus only the last `onHidden` runs, and never while the lid shows.
    */
   flip(onHidden?: () => void): number;
   /** Replaces the text on the lid. */
@@ -777,13 +779,22 @@ export async function startCpu(canvas: HTMLCanvasElement, options: CpuOptions): 
 
   let flipStart: number | null = null;
   let flipHidden: (() => void) | undefined;
+  let pastHalf = false;
+  let flipAgain = false;
   function flipAngle(now: number): number {
     if (flipStart === null) {
       return 0;
     }
-    const t = (now - flipStart) / FLIP_MS;
-    if (t >= 0.5 && flipHidden) {
-      flipHidden();
+    let t = (now - flipStart) / FLIP_MS;
+    if (t >= 1 && flipAgain) {
+      flipStart += FLIP_MS;
+      flipAgain = false;
+      pastHalf = false;
+      t -= 1;
+    }
+    if (t >= 0.5 && !pastHalf) {
+      pastHalf = true;
+      flipHidden?.();
       flipHidden = undefined;
     }
     if (t >= 1) {
@@ -837,12 +848,19 @@ export async function startCpu(canvas: HTMLCanvasElement, options: CpuOptions): 
       );
     },
     flip(onHidden) {
-      if (!running || flipStart !== null) {
+      if (!running) {
         return 0;
       }
-      flipStart = performance.now();
+      const now = performance.now();
       flipHidden = onHidden;
-      return FLIP_MS;
+      if (flipStart === null) {
+        flipStart = now;
+        pastHalf = false;
+        flipAgain = false;
+      } else if (pastHalf) {
+        flipAgain = true;
+      }
+      return flipStart + (flipAgain ? 2 : 1) * FLIP_MS - now;
     },
     setText(text) {
       dressed.setLidText(text);
