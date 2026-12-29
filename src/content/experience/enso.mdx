@@ -18,7 +18,7 @@ links:
 import Note from '@/components/mdx/Note.astro';
 
 [Enso](https://ensoanalytics.com) is a data analysis (data prep and blending) platform.
-It allows you to fetch, browse, connect and transform data from any source in either visual interactive mode, or in a batch mode.
+It lets you fetch, browse, connect and transform data from any source, either in a visual interactive mode or in batch mode.
 Under the hood, there is a programming language, called Enso as well, that powers all of this.
 
 For more than three years I worked on the design and implementation of Enso's language engine,
@@ -31,7 +31,7 @@ work covers the full pipeline, and all of it is open source in [Enso's public Gi
   and the runtime instrumentation behind Enso's visual programming environment.
 - **Native Image migration.** Helped move the engine to [GraalVM Native Image](/native-image), which cut the startup
   time and resource consumption significantly.
-  See [Native image migration](#native-image-migration).
+  See [Native Image migration](#native-image-migration).
 - **Benchmarking infrastructure.** Built a complete performance-benchmarking system, with
   automated measurements and visualisations to track regressions and guide optimisations.
 - **IR simplification.** Modernised Enso's custom intermediate representation: removed legacy
@@ -48,36 +48,38 @@ work covers the full pipeline, and all of it is open source in [Enso's public Gi
   General remarks about the Native Image technology are in this [article](/native-image).
 </Note>
 
-When I started at Enso, the startup of the engine took about 6 seconds on an average machine.
-And that is only the startup prior to executing any user provided code.
-That was, obviously, not acceptable and there was only one solution - use Native Image.
+When I started at Enso, the engine took about 6 seconds to start on an average machine, and that was before it executed a single line of user code.
+That was obviously not acceptable, and there was only one solution: Native Image.
 
-Migrating the core of the engine and the language interpreter to the native image was almost simple - we had full control over the code and the dependencies and all of it is either Java or Scala code.
+Migrating the core of the engine and the language interpreter to Native Image was almost simple: we had full control over the code and its dependencies, and all of it is Java or Scala.
 
 ### The hard part: 3rd party extensions
 
-The real challenge is *extensions* - Enso provides a polyglot extension mechanism where a user can import any 3rd party Java or Python code at runtime.
-You cannot compile such extensions ahead of time, you need to load them at runtime.
-Loading and executing Python code at runtime from an engine that is compiled with native image is not difficult - the [GraalPython](???) team already solved this issue upstream.
-But loading and executing Java code (JVM bytecode) from the engine compiled with native image is more interesting.
-Recent version of GraalVM [25.1](https://www.graalvm.org/release-notes/25.1/) adds this as an experimental option as part of [project Crema](https://github.com/oracle/graal/issues/11327), but when working on Enso, this version was not yet released.
-So we had to come up with a custom solution.
+The real challenge is *extensions*.
+Enso has a polyglot extension mechanism that lets a user import any 3rd party Java or Python code at runtime.
+You cannot compile such extensions ahead of time; you have to load them at runtime.
+Python was not difficult: the [GraalPython](???) team had already solved this upstream.
+Loading and executing Java code (JVM bytecode) from a native image is more interesting.
+GraalVM [25.1](https://www.graalvm.org/release-notes/25.1/) adds this as an experimental option, as part of [project Crema](https://github.com/oracle/graal/issues/11327), but that version was not out yet when we worked on this.
+So we had to come up with our own solution.
 
 ### Two VMs in one process
 
-Native image links [Substrate VM](???) into the binary - a small runtime with its own garbage collector (serial by default) and other support structures.
-Substrate cannot load classes or execute bytecode, only Hotspot can do that.
-So in Enso, the Hotspot is loaded lazily in the same process by locating the platform specific native library (`libjvm.so`, `libjvm.dylib` or `jvm.dll`), loading it and initializing the environment.
+Native Image links [Substrate VM](???) into the binary: a small runtime with its own garbage collector (serial by default) and other support structures.
+Substrate cannot load classes or execute bytecode; only HotSpot can.
+So Enso loads HotSpot lazily into the same process: it locates the platform-specific native library (`libjvm.so`, `libjvm.dylib` or `jvm.dll`), loads it, and initializes the environment.
 
-Both Substrate and Hotspot have their own *managed heaps* - a region of a memory controlled by a garbage collector, and they can potentially share a native memory that is outside both managed heaps.
-Strictly speaking, they share a single address space because they are inside the same process so they can read or modify managed heap of one another, but they should not do that:
-- Garbage collector can move objects in the managed heap and the other VM does not know that.
-- Object layouts are different: headers, field offsets and references are VM specific.
-- A write can corrupt the heap: Garbage collector may include some specific operations during the write. Skipping it risks the heap corruption and potential VM crash.
+Substrate and HotSpot each have their own *managed heap*, a region of memory controlled by a garbage collector.
+They can also share native memory that lies outside both managed heaps.
+Strictly speaking, they live in one address space, so each could read or modify the other's managed heap.
+But they should not:
+- The garbage collector can move objects in its heap, and the other VM does not know about it.
+- Object layouts differ: headers, field offsets and references are VM-specific.
+- A write can corrupt the heap: the garbage collector may need to do extra work on each write, and skipping it risks heap corruption and a VM crash.
 
 ### Communication
 
-Substrate and Hotspot communicate by a mechanism that resembles remote method invocation.
+Substrate and HotSpot talk to each other through a mechanism that resembles remote method invocation.
 The sender serializes a *message* into a buffer in native memory, outside both managed heaps.
 A message is a command object with its arguments, for example "load this class" or "invoke this method".
 Primitive values, Java strings, and other simple types are copied into the message.
@@ -87,16 +89,16 @@ The communication is synchronous and stays on the same thread.
 
 ### Exchange of data
 
-As stated before, one VM cannot directly read an object in the managed heap of the other VM.
+As mentioned above, one VM cannot directly read an object that lives in the other VM's managed heap.
 Instead, it sends a message, such as `readMember` or `readArrayElement`, to the VM that owns the object.
-So if Substrate passes an array to Hotspot, Hotspot must call Substrate at least one time for each element that it reads.
+So if Substrate passes an array to HotSpot, HotSpot has to call back into Substrate at least once for every element it reads.
 
 ### Takeaways
 
-After the migration was done, we managed to cut the startup time from about 6 seconds to about 200 milliseconds.
+The migration cut the startup time from about 6 seconds to about 200 milliseconds.
 
-Compiling code that you have full control over with native image is simple.
-Executing bytecode from native image requires costly workarounds.
+Compiling code that you fully control with Native Image is simple.
+Executing bytecode from a native image requires costly workarounds.
 
 Links to the source code:
 - [jvm-channel](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-channel/src/main/java) ... Boots the other VM and sends serializable messages to it.
