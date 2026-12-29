@@ -37,6 +37,11 @@ _Avoid_: Display font, title font
 The bar at the top of each page that holds the site name and the main navigation items.
 _Avoid_: Header, navbar, top bar, menu
 
+**Outline**:
+The list of the headings of an article, beside the article text, with a CPU and a wire to each
+heading.
+_Avoid_: Table of contents, TOC, sidebar
+
 ### Skills
 
 **Category**:
@@ -62,7 +67,8 @@ The CPU, the category nodes, the skill nodes, and the wires between them, on the
 _Avoid_: Stage, map, network, tree
 
 **Wire**:
-A line between two nodes of the skill graph, or between the CPU and a card.
+A line between two nodes of the skill graph, between the CPU and a card, or between the CPU and
+an item of the outline.
 _Avoid_: Edge, link, line, trace
 
 **Full graph view**:
