@@ -15,75 +15,95 @@ links:
   - label: Enso landing page
     url: https://ensoanalytics.com
 ---
+import Note from '@/components/mdx/Note.astro';
+
+[Enso](https://ensoanalytics.com) is a data analysis (data prep and blending) platform.
+It allows you to fetch, browse, connect and transform data from any source in either visual interactive mode, or in a batch mode.
+Under the hood, there is a programming language, called Enso as well, that powers all of this.
 
 For more than three years I worked on the design and implementation of Enso's language engine,
 contributing across compilation, interpretation, runtime behaviour, and language features. The
-work covers the full pipeline, and all of it is open source in Enso's public GitHub repository.
+work covers the full pipeline, and all of it is open source in [Enso's public GitHub repository](https://github.com/enso-org/enso).
 
 ## Key contributions
 
 - **Compiler and runtime engineering.** Work on the static and dynamic compiler, the interpreter,
   and the runtime instrumentation behind Enso's visual programming environment.
-- **Native Image migration.** Helped move the engine to GraalVM Native Image, which cut startup
-  time significantly.
+- **Native Image migration.** Helped move the engine to [GraalVM Native Image](/native-image), which cut the startup
+  time and resource consumption significantly.
+  See [Native image migration](#native-image-migration).
 - **Benchmarking infrastructure.** Built a complete performance-benchmarking system, with
-  automated measurements and visualisations to track regressions and guide optimisation.
+  automated measurements and visualisations to track regressions and guide optimisations.
 - **IR simplification.** Modernised Enso's custom intermediate representation: removed legacy
   Scala dependencies, reduced boilerplate, and added graph visualisations for debugging.
 - **JPMS migration.** Led the adoption of the Java Platform Module System across a mixed
-  Java/Scala codebase to meet new Truffle requirements. Solved deep dependency, class-loader, and
-  module-layer problems and delivered a fully modular engine. I presented this work at GeeCON
-  Kraków 2024.
-- **Language design.** Designed and implemented two language features: the `private` keyword for
+  Java/Scala codebase to meet new [Truffle](???) requirements. Solved deep dependency, class-loader, and
+  module-layer problems and delivered a fully modular engine. I presented this work at [GeeCON
+  Kraków 2024 conference](???). More details about this migration is in [JPMS/Migrate a fat JAR to a modular JAR](/jpms#migrate-a-fat-jar-to-a-modular-jar).
+- **Language design.** Designed and implemented many language features. The two most significant: the `private` keyword for
   proper encapsulation, and the semantics of equality, hashing, and comparators.
 
-### Native image
+## Native Image migration
+<Note>
+  General remarks about the Native Image technology is in this [article](/native-image).
+</Note>
 
-[GraalVM Native Image](???) (nowadays usually called just _GraalVM_) is an ahead-of-time (AOT) compiler for Java.
-More specifically, as an input, it takes JVM bytecode, and as an output, it provides a standalone native code binary.
-It is an impressive piece of technology, as it allows to run Java code with very fast startup time and low memory usage.
+When I started at Enso, the startup of the engine took about 6 seconds on an average machine.
+And that is only the startup prior to executing any user provided code.
+That was, obviously, not acceptable and there was only one solution - use Native Image.
 
-My former colleague, [Jaroslav Tulach](???), presents a talk at various conferences with a catchy name - [Forget Go. Go, Java, go!](???).
-In that talk, he explains that a native binary produced by the Native Image has a similar properties to the binary produced by the Go compiler:
+Migrating the core of the engine and the language interpreter to the native image was almost simple - we had full control over the code and the dependencies and all of it is either Java or Scala code.
 
-- Fast startup.
-- Low memory footprint.
-- Memory safety - both have a garbage collector.
-- Similar size of the binary.
-- Similar speed of the executed code.
+### The hard part: 3rd party extensions
 
-In theory, Native Image looks great. But in practice, there are some non-trivial drawbacks:
+The real challenge are *extensions* - Enso provides a polyglot extension mechanism where a user can import any 3rd party Java or Python code at runtime.
+You cannot compile such extensions ahead of time, you need to load them at runtime.
+Loading and executing Python code at runtime from an engine that is compiled with native image is not difficult - the [GraalPython](???) team already solved this issue upstream.
+But loading and executing Java code (JVM bytecode) from the engine compiled with native image is more interesting.
+Recent version of GraalVM [25.1](https://www.graalvm.org/release-notes/25.1/) adds this as an experimental option as part of [project Crema](https://github.com/oracle/graal/issues/11327), but when working on Enso, this version was not yet released.
+So we had to come up with a custom solution.
 
-1. Java is still a _dynamic language_.
-   It allows you to load new classes at runtime and to reflectively access their fields, among other things.
-   To keep the AOT generated binary small, Native Image has to strip the class information from the binary.
-   Which means that reflection, or a class load triggers a runtime error.
-   There is a workaround for that though: Execute the program in the JVM mode with a [tracing agent](???) that records all reflections and class loads into a bunch of JSON metadata files, that can later be used by the Native Image to selectively allow those dynamic features for some classes.
+### Two VMs in one process
 
-So adding Native Image compilation to your Java project may not be for free.
-Especially, if your project is using a lot of these problematic dynamic features.
+Native image links [Substrate VM](???) into the binary - a small runtime with its own garbage collector (serial by default) and other support structures.
+Substrate cannot load classes or execute bytecode, only Hotspot can do that.
+So in Enso, the Hotspot is loaded lazily in the same process by locating the platform specific native library (`libjvm.so`, `libjvm.dylib` or `jvm.dll`), loading it and initializing the environment.
 
-I still have to give a big shoutout to the Native Image team as they are spending a lot of time to ensure that usage of the Native Image is as smooth as possible:
+Both Substrate and Hotspot have their own *managed heaps* - a region of a memory controlled by a garbage collector, and they can potentially share a native memory that is outside both managed heaps.
+Strictly speaking, they share a single address space because they are inside the same process so they can read or modify managed heap of one another, but they should not do that:
+- Garbage collector can move objects in the managed heap and the other VM does not know that.
+- Object layouts are different: headers, field offsets and references are VM specific.
+- A write can corrupt the heap: Garbage collector may include some specific operations during the write. Skipping it risks the heap corruption and potential VM crash.
 
-- Runtime errors usually have a pretty descriptive messages.
-- They have provided a lot of the aforementioned metadata to some of the most popular 3rd party Java libraries, like [Spring boot](???), [Micronaut](???), etc.
+### Communication
 
-2. Building of Native Image is slow, and consumes a lot of resources.
-   By a lot of resources, I mean a lot of resources - Rust compilation may seem like a super fast and resource free process compare to it.
-   Building Native Image of [Enso](???) takes cca 4 minutes on Mac M4 Pro with CPU load converging to 100% and consumes as much as 16 GB of memory.
-   We have encountered a lot of out of memory errors on our CI.
-   That is not a bug, but rather an inherent drawback of how Native Image works - during building, it holds the entire control flow graph (all the places that are reachable from the entry point) in the memory.
-   Which also means, that whenever you change just a single line of code, the entire Native Image has to be built from scratch.
+Substrate and Hotspot communicate by a mechanism that resembles remote method invocation.
+The sender serializes a *message* into a buffer in native memory, outside both managed heaps.
+A message is a command object with its arguments, for example "load this class" or "invoke this method".
+Primitive values, Java strings, and other simple types are copied into the message.
+Other objects are represented by a *handle*: an opaque ID that identifies the object in the managed heap of the other VM.
+The receives deserializes the message, executes it, and serializes the result, or the exception along with its stack trace, as a reply.
+The communication is synchronous and stays on the same thread.
 
-However, the intended use of Native Image is not building it locally every time.
-Locally, you develop and debug your application in the JVM mode.
-Once everything works, the Native Image should ideally be built just once for every platform on the CI and deployed.
-This leads to the last drawback.
+### Exchange of data
 
-3. AOT is yet another runtime mode.
-   And strictly speaking, AOT mode and JVM mode can run into different paths.
-   You can even branch your own code based on the mode of execution with the [AOT.isNativeMode](???) method call.
-   So ideally, you should test your application in AOT mode, not only in JVM mode.
+As stated before, one VM cannot directly read an object in the managed heap of the other VM.
+Instead, it sends a message, such as `readMember` or `readArrayElement`, to the VM that owns the object.
+So if Substrate passes an array to Hotspot, Hotspot must call Substrate at least one time for each element that it reads.
 
-The impact of this is also yet another complication to now already complicated JVM build tools.
-Ideally, though, Native Image compilation should be as simple as a [Gradle plugin](??) or a [Maven plugin](??) with a bit of custom modifications.
+### Takeaways
+
+After the migration was done, we managed to cut the startup time from about 6 seconds to about 200 milliseconds.
+
+Compiling your code that you have full control over with native image is simple.
+Executing bytecode from native image requires costly workarounds.
+
+Links to the source code:
+- [jvm-channel](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-channel/src/main/java) ... Booting the other VM and sends serializable messages to it.
+- [jvm-interop](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-interop/src/main/java) ... Representing other VM objects as local proxies and manages object handles.
+
+Huge shoutout goes to my [Jaroslav Tulach](???) for implementing the foundations of this entire mechanism.
+
+
+
+
