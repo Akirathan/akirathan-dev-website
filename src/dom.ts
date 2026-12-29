@@ -19,6 +19,18 @@ export const hooks = {
   boardWires: 'data-board-wires',
   /** A card on a wired board: `left`, `right`, or `bottom` of the chip. */
   wireSide: 'data-wire-side',
+  /** The root of the skills page; its value is the view, `graph` or `list`. */
+  skillsView: 'data-skills-view',
+  /** The SVG that holds the wires of the skill graph. */
+  graphWires: 'data-graph-wires',
+  /** A node of the skill graph: `category` or `skill`. */
+  graphNode: 'data-graph-node',
+  /** A skill node: `chip` (small) or `card` (full skill card). */
+  nodeMode: 'data-node-mode',
+  /** An arrow of a category view: `root`, `prev`, or `next`. */
+  graphArrow: 'data-graph-arrow',
+  /** A link of the view switch: `graph` or `list`. */
+  viewSwitch: 'data-view-switch',
 } as const;
 
 export const states = {
@@ -28,6 +40,14 @@ export const states = {
   wired: 'data-wired',
   /** The active card of a wired board, and its wire. */
   on: 'data-on',
+  /** The skill graph is at rest after a change of view. */
+  settled: 'data-settled',
+  /** A node, wire, or arrow of the skill graph that is out of view. */
+  gone: 'data-gone',
+  /** A pulse arrived at this node of the skill graph. */
+  flash: 'data-flash',
+  /** The skill graph reads the natural sizes of its nodes. */
+  measure: 'data-measure',
 } as const;
 
 type Hook = (typeof hooks)[keyof typeof hooks];

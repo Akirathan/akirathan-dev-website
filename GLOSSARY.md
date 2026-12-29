@@ -51,15 +51,29 @@ _Avoid_: Tag, badge, pill
 The long text about one skill, on its own page.
 _Avoid_: Skill note, note, skill page
 
-**Category list**:
-The list of all categories on the skills page, with one link for each category.
-_Avoid_: Category bar, category nav, tabs
-
 ### Visuals
 
-**Stage**:
-The area on the skills page that shows the CPU and the skill cards of one category at a time.
-_Avoid_: Board, scene, carousel
+**Skill graph**:
+The CPU, the category nodes, the skill nodes, and the wires between them, on the skills page.
+_Avoid_: Stage, map, network, tree
+
+**Wire**:
+A line between two nodes of the skill graph, or between the CPU and a card.
+_Avoid_: Edge, link, line, trace
+
+**Full graph view**:
+The view of the skills page that shows the complete skill graph, with the CPU in the centre.
+_Avoid_: Overview, root view, zoomed-out view
+
+**Category view**:
+The view of the skills page that shows one category, with the CPU in the place of its node and
+the skill cards of that category around it.
+_Avoid_: Detail view, zoomed-in view, stage
+
+**List view**:
+The view of the skills page that shows all categories and all skill cards below each other, with
+no skill graph.
+_Avoid_: Simplified view, text view, long page, plain view
 
 **CPU**:
 The 3D model of a processor package, seen from above.

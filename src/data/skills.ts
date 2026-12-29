@@ -20,12 +20,15 @@ export interface Skill {
 
 export interface SkillCategory {
   title: string;
+  /** URL fragment on /skills, with the prefix of `categoryAnchor()`. */
+  slug: string;
   skills: Skill[];
 }
 
 export const skillCategories: SkillCategory[] = [
   {
     title: 'Programming languages',
+    slug: 'languages',
     skills: [
       { label: 'Java', slug: 'java', note: 'The language I am fastest in.', expertise: 9 },
       { label: 'Scala', slug: 'scala', expertise: 7 },
@@ -41,6 +44,7 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     title: 'Build systems',
+    slug: 'build-systems',
     skills: [
       { label: 'sbt', slug: 'sbt', expertise: 8 },
       { label: 'Bazel', slug: 'bazel', expertise: 6 },
@@ -48,6 +52,7 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     title: 'Compilers & runtimes',
+    slug: 'compilers',
     skills: [
       { label: 'Compilers', slug: 'compilers', note: 'Static and dynamic.' },
       { label: 'Interpreters', slug: 'interpreters' },
@@ -61,6 +66,7 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     title: 'Web & e-commerce',
+    slug: 'web',
     skills: [
       { label: 'Shopify', slug: 'shopify' },
       { label: 'Vue.js', slug: 'vuejs' },
@@ -71,6 +77,7 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     title: 'Infrastructure & hardware',
+    slug: 'infrastructure',
     skills: [
       { label: 'Infrastructure', slug: 'infrastructure', note: 'On-premises and self-hosted.' },
       { label: 'Hetzner', slug: 'hetzner' },
@@ -83,6 +90,7 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     title: 'AI & tooling',
+    slug: 'ai-tooling',
     skills: [
       { label: 'Claude Code', slug: 'claude-code', note: 'Daily, with custom skills.' },
       { label: 'AI agents', slug: 'ai-agents' },
@@ -115,6 +123,12 @@ export function skillByLabel(label: string): Skill {
   }
   return skill;
 }
+
+/** The prefix keeps a category apart from a skill with the same slug (`compilers`). */
+export const CATEGORY_ANCHOR_PREFIX = 'cat-';
+
+export const categoryAnchor = (category: SkillCategory) =>
+  `${CATEGORY_ANCHOR_PREFIX}${category.slug}`;
 
 /** The chip's place on the keywords page. */
 export const skillHref = (skill: Skill) => `/skills#${skill.slug}`;

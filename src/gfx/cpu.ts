@@ -54,9 +54,11 @@ export interface CpuOptions {
   accent: string;
   /** CSS font-family for the etched text. */
   headingFont: string;
-  /** Etched into the lid: one large word, or three lines from large to small. */
-  text: [string] | [string, string, string];
+  text: LidText;
 }
+
+/** Etched into the lid: one large word, two lines of one size, or three lines from large to small. */
+export type LidText = [string] | [string, string] | [string, string, string];
 
 /** Where a trace meets the substrate edge, in the chip's frame (scene units, Y up). */
 export interface TraceEnd {
@@ -95,6 +97,16 @@ export interface CpuHandle {
   onFrameChange(listener: FrameListener): () => void;
   /** Tilts the chip toward a direction on the screen; `null` returns it to rest. */
   lean(toward: LeanTarget | null): void;
+  /**
+   * One full turn around the horizontal axis of the screen, so that the pin side shows. Returns
+   * the time in ms until the turn ends, or 0 when no flip starts (motion is reduced, or the
+   * scene does not run). `onHidden` runs at the half of the flip, when the lid faces away.
+   * During a flip, a new call replaces `onHidden` of the first half; in the second half it adds
+   * one more turn. Thus only the last `onHidden` runs, and never while the lid shows.
+   */
+  flip(onHidden?: () => void): number;
+  /** Replaces the text on the lid. */
+  setText(text: LidText): void;
   dispose(): void;
 }
 
@@ -131,6 +143,7 @@ const CAMERA_DISTANCE = 5.4;
 const POINTER_TILT = 0.1;
 /** Largest tilt toward the active card, per axis, radians (about 10°). */
 const LEAN = 0.17;
+const FLIP_MS = 900;
 const LIGHT = { key: 1.4, glint: 2.5, environment: 0.3 };
 /** The moving light: height above the lid, and its reach to the sides. */
 const GLINT = { height: 1.6, drift: 1.1, follow: 1.8 };
@@ -261,12 +274,13 @@ function partOf(model: THREE.Object3D, name: string): THREE.Mesh {
   return part;
 }
 
-/** Brushed metal with etched text, drawn once on a 2D canvas. */
-function drawLidTexture(options: CpuOptions): THREE.CanvasTexture {
-  const size = 1024;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+const LID_TEXTURE_SIZE = 1024;
+
+/** Brushed metal with etched text, on a 2D canvas. */
+function paintLid(canvas: HTMLCanvasElement, text: LidText, headingFont: string): void {
+  const size = LID_TEXTURE_SIZE;
   const ctx = canvas.getContext('2d')!;
+  ctx.letterSpacing = '0px';
 
   // Base metal.
   const base = ctx.createLinearGradient(0, 0, size, size);
@@ -305,24 +319,28 @@ function drawLidTexture(options: CpuOptions): THREE.CanvasTexture {
   ctx.fillStyle = `${etch}0.78)`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (options.text.length === 1) {
-    // As large as fits inside the etched frame, at most 260 px.
-    const word = options.text[0];
-    ctx.font = `800 260px ${options.headingFont}`;
-    const fit = Math.min(260, Math.floor((260 * (size - 280)) / ctx.measureText(word).width));
-    ctx.font = `800 ${fit}px ${options.headingFont}`;
-    ctx.fillText(word, size / 2, size / 2 + fit / 13);
-    return lidTexture(canvas);
+  if (text.length !== 3) {
+    // As large as fits inside the etched frame.
+    const largest = text.length === 1 ? 260 : 170;
+    const room = size - (text.length === 1 ? 280 : 200);
+    ctx.font = `800 ${largest}px ${headingFont}`;
+    const widest = Math.max(...text.map((line) => ctx.measureText(line).width));
+    const fit = Math.min(largest, Math.floor((largest * room) / widest));
+    ctx.font = `800 ${fit}px ${headingFont}`;
+    text.forEach((line, i) => {
+      const row = i - (text.length - 1) / 2;
+      ctx.fillText(line, size / 2, size / 2 + fit / 13 + row * fit * 1.05);
+    });
+    return;
   }
-  const [big, mid, small] = options.text;
-  ctx.font = `800 118px ${options.headingFont}`;
+  const [big, mid, small] = text;
+  ctx.font = `800 118px ${headingFont}`;
   ctx.fillText(big.toUpperCase(), size / 2, 400);
-  ctx.font = `600 78px ${options.headingFont}`;
+  ctx.font = `600 78px ${headingFont}`;
   ctx.fillText(mid, size / 2, 530);
-  ctx.font = `600 40px ${options.headingFont}`;
+  ctx.font = `600 40px ${headingFont}`;
   ctx.letterSpacing = '10px';
   ctx.fillText(small.toUpperCase(), size / 2, 640);
-  return lidTexture(canvas);
 }
 
 function lidTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
@@ -414,9 +432,16 @@ function substrateDressing(): Dressing {
   return { material, dispose: disposeAll(material, weave) };
 }
 
+interface LidDressing extends Dressing {
+  setText(text: LidText): void;
+}
+
 /** Lid: brushed metal, with the printed texture projected on the top face only. */
-function lidDressing(lidMesh: THREE.Mesh, options: CpuOptions): Dressing {
-  const print = drawLidTexture(options);
+function lidDressing(lidMesh: THREE.Mesh, options: CpuOptions): LidDressing {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = LID_TEXTURE_SIZE;
+  paintLid(canvas, options.text, options.headingFont);
+  const print = lidTexture(canvas);
   const isTopFace = normalLocal.z.greaterThan(0.9);
   const printUv = positionLocal.xy.div(CAD.lidSize).add(0.5);
 
@@ -427,7 +452,14 @@ function lidDressing(lidMesh: THREE.Mesh, options: CpuOptions): Dressing {
   // which Three.js derives from UVs; the CAD mesh has none, so project a planar one.
   lidMesh.geometry.setAttribute('uv', planarUv(lidMesh.geometry, CAD.lidSize));
   material.anisotropy = 0.6;
-  return { material, dispose: disposeAll(material, print) };
+  return {
+    material,
+    dispose: disposeAll(material, print),
+    setText(text) {
+      paintLid(canvas, text, options.headingFont);
+      print.needsUpdate = true;
+    },
+  };
 }
 
 /** Traces: gold, with a pulse that runs from the lid out to the edge now and then. */
@@ -457,6 +489,7 @@ function capacitorsDressing(): Dressing {
 }
 
 interface DressedModel {
+  setLidText(text: LidText): void;
   dispose(): void;
 }
 
@@ -471,9 +504,10 @@ function dressModel(
   accent: THREE.Color,
   options: CpuOptions,
 ): DressedModel {
+  const lid = lidDressing(partOf(model, 'Lid'), options);
   const dressings: Record<string, Dressing> = {
     Substrate: substrateDressing(),
-    Lid: lidDressing(partOf(model, 'Lid'), options),
+    Lid: lid,
     Traces: tracesDressing(timeline, accent),
     Capacitors: capacitorsDressing(),
   };
@@ -482,6 +516,7 @@ function dressModel(
   }
 
   return {
+    setLidText: lid.setText,
     dispose: () => {
       for (const dressing of Object.values(dressings)) dressing.dispose();
       model.traverse((object) => {
@@ -634,11 +669,11 @@ function createPointer() {
   };
 }
 
-/** Sets the pose for one moment in time; `seconds` is the clock. */
-function pose(rig: Rig, pointer: THREE.Vector2, seconds: number): void {
+/** Sets the pose for one moment in time; `seconds` is the clock, `flip` the flip angle. */
+function pose(rig: Rig, pointer: THREE.Vector2, seconds: number, flip = 0): void {
   // The edge toward the pointer or the active card dips, as if the chip faces it.
   rig.chip.rotation.set(
-    -pointer.y * POINTER_TILT + rig.lean.y * LEAN,
+    -pointer.y * POINTER_TILT + rig.lean.y * LEAN + flip,
     0,
     -pointer.x * POINTER_TILT - rig.lean.x * LEAN,
     'XZY',
@@ -742,10 +777,37 @@ export async function startCpu(canvas: HTMLCanvasElement, options: CpuOptions): 
   window.addEventListener('resize', resize);
   resize();
 
+  let flipStart: number | null = null;
+  let flipHidden: (() => void) | undefined;
+  let pastHalf = false;
+  let flipAgain = false;
+  function flipAngle(now: number): number {
+    if (flipStart === null) {
+      return 0;
+    }
+    let t = (now - flipStart) / FLIP_MS;
+    if (t >= 1 && flipAgain) {
+      flipStart += FLIP_MS;
+      flipAgain = false;
+      pastHalf = false;
+      t -= 1;
+    }
+    if (t >= 0.5 && !pastHalf) {
+      pastHalf = true;
+      flipHidden?.();
+      flipHidden = undefined;
+    }
+    if (t >= 1) {
+      flipStart = null;
+      return 0;
+    }
+    return THREE.MathUtils.smootherstep(t, 0, 1) * Math.PI * 2;
+  }
+
   const frame = (now: number) => {
     pointer.update();
     rig.lean.lerp(leanTarget, 0.06);
-    pose(rig, pointer.smoothed, now / 1000);
+    pose(rig, pointer.smoothed, now / 1000, flipAngle(now));
     renderer.render(scene, camera);
     notify();
   };
@@ -784,6 +846,27 @@ export async function startCpu(canvas: HTMLCanvasElement, options: CpuOptions): 
         THREE.MathUtils.clamp(toward.x, -1, 1),
         THREE.MathUtils.clamp(toward.y, -1, 1),
       );
+    },
+    flip(onHidden) {
+      if (!running) {
+        return 0;
+      }
+      const now = performance.now();
+      flipHidden = onHidden;
+      if (flipStart === null) {
+        flipStart = now;
+        pastHalf = false;
+        flipAgain = false;
+      } else if (pastHalf) {
+        flipAgain = true;
+      }
+      return flipStart + (flipAgain ? 2 : 1) * FLIP_MS - now;
+    },
+    setText(text) {
+      dressed.setLidText(text);
+      if (!running) {
+        renderer.render(scene, camera);
+      }
     },
     onFrameChange(listener) {
       const unsubscribe = projector.subscribe(listener);

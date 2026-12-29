@@ -54,6 +54,10 @@ const { class: className, text = ['Pavel Marek', 'akirathan.dev', 'Senior SW eng
         // The fallback font is fine for etched text.
       }
       for (const canvas of canvases) {
+        // A page can hide its scene (the list view of /skills).
+        if (canvas.clientWidth === 0) {
+          continue;
+        }
         const handle = await startCpu(canvas, {
           reducedMotion,
           accent: themeColorHex('--color-accent', '#a9d5b5'),
