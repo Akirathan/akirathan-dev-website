@@ -7,7 +7,7 @@ summary:
   - Comes at a price when you add it to a Java project.
 ---
 
-[GraalVM Native Image](???) (nowadays usually called just _GraalVM_) is an ahead-of-time (AOT) compiler for Java.
+[GraalVM Native Image](https://www.graalvm.org/latest/reference-manual/native-image/) (nowadays usually called just _GraalVM_) is an ahead-of-time (AOT) compiler for Java.
 More specifically, it takes JVM bytecode as input and produces a standalone native binary as output.
 It is an impressive piece of technology: it lets you run Java code with a very fast startup and low memory usage.
 
@@ -19,7 +19,7 @@ In theory, Native Image looks great. But in practice, there are some non-trivial
 
 Java allows you to load new classes at runtime and to access their fields reflectively, among other things.
 To keep the binary small, Native Image has to strip the class information from it, so reflection or a class load triggers a runtime error.
-There is a workaround, though: run the program in JVM mode with a [tracing agent](???) that records all reflective accesses and class loads into a bunch of JSON metadata files.
+There is a workaround, though: run the program in JVM mode with a [tracing agent](https://www.graalvm.org/latest/reference-manual/native-image/metadata/AutomaticMetadataCollection/) that records all reflective accesses and class loads into a bunch of JSON metadata files.
 Native Image can later use these files to selectively allow the dynamic features for some classes.
 
 So adding Native Image to your Java project may not come for free, especially if the project uses a lot of these problematic dynamic features.
@@ -27,12 +27,12 @@ So adding Native Image to your Java project may not come for free, especially if
 I still have to give a big shoutout to the Native Image team: they spend a lot of time on making Native Image as smooth to use as possible:
 
 - Runtime errors usually have pretty descriptive messages.
-- They have provided a lot of this metadata for some of the most popular 3rd party Java libraries, like [Spring Boot](???), [Micronaut](???), etc.
+- They have provided a lot of this metadata for some of the most popular 3rd party Java libraries, like [Spring Boot](https://docs.spring.io/spring-boot/reference/packaging/native-image/index.html), [Micronaut](https://guides.micronaut.io/latest/micronaut-creating-first-graal-app.html), etc.
 
 ### Builds are slow and resource hungry
 
 By a lot of resources, I mean a lot of resources: Rust compilation looks like a super fast and resource-free process compared to it.
-Building the native image of [Enso](???) takes about 4 minutes on a Mac with M4 Pro, with CPU load close to 100% and as much as 16 GB of memory.
+Building the native image of [Enso](/work/enso) takes about 4 minutes on a Mac with M4 Pro, with CPU load close to 100% and as much as 16 GB of memory.
 We ran into a lot of out-of-memory errors on our CI.
 That is not a bug, but an inherent drawback of how Native Image works: during the build, it holds the entire call graph (everything reachable from the entry point) in memory.
 This also means that whenever you change a single line of code, the entire native image has to be built from scratch.
@@ -45,11 +45,11 @@ This leads to the last drawback.
 ### AOT is yet another runtime mode
 
 Strictly speaking, AOT mode and JVM mode can take different code paths.
-You can even branch your own code on the execution mode with the [ImageInfo.inImageRuntimeCode](???) method call.
+You can even branch your own code on the execution mode with the [ImageInfo.inImageRuntimeCode](https://www.graalvm.org/sdk/javadoc/org/graalvm/nativeimage/ImageInfo.html) method call.
 So ideally, you should test your application in AOT mode too, not only in JVM mode.
 
 This also adds yet another complication to the already complicated JVM build tools.
-Ideally, though, Native Image compilation should be as simple as a [Gradle plugin](??) or a [Maven plugin](??) with a few custom modifications.
+Ideally, though, Native Image compilation should be as simple as a [Gradle plugin](https://graalvm.github.io/native-build-tools/latest/gradle-plugin.html) or a [Maven plugin](https://graalvm.github.io/native-build-tools/latest/maven-plugin.html) with a few custom modifications.
 
 ## Is it worth it?
 
@@ -62,7 +62,7 @@ Just keep in mind that Java was not designed to be AOT compiled, so you will mos
 
 I believe that Java + Native Image covers almost every use case for Go.
 
-My former colleague, [Jaroslav Tulach](???), gives a talk with a catchy name at various conferences: [Forget Go. Go, Java, go!](???).
+My former colleague, [Jaroslav Tulach](https://github.com/JaroslavTulach), gives a talk with a catchy name at various conferences: [Forget Go. Go, Java, go!](https://www.youtube.com/watch?v=TJU3zy4b-Iw).
 In that talk, he explains that a native binary produced by Native Image has similar properties to a binary produced by the Go compiler:
 
 - Fast startup.

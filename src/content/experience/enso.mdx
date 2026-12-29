@@ -37,9 +37,9 @@ work covers the full pipeline, and all of it is open source in [Enso's public Gi
 - **IR simplification.** Modernised Enso's custom intermediate representation: removed legacy
   Scala dependencies, reduced boilerplate, and added graph visualisations for debugging.
 - **JPMS migration.** Led the adoption of the Java Platform Module System across a mixed
-  Java/Scala codebase to meet new [Truffle](???) requirements. Solved deep dependency, class-loader, and
+  Java/Scala codebase to meet new [Truffle](https://www.graalvm.org/latest/graalvm-as-a-platform/language-implementation-framework/migration-to-java-modules/) requirements. Solved deep dependency, class-loader, and
   module-layer problems and delivered a fully modular engine. I presented this work at [GeeCON
-  Kraków 2024 conference](???). More details about this migration are in [JPMS/Migrate a fat JAR to a modular JAR](/jpms#migrate-a-fat-jar-to-a-modular-jar).
+  Kraków 2024 conference](https://www.youtube.com/watch?v=63yPccoPGDc). More details about this migration are in [JPMS/Migrate a fat JAR to a modular JAR](/jpms#migrate-a-fat-jar-to-a-modular-jar).
 - **Language design.** Designed and implemented many language features. The two most significant: the `private` keyword for
   proper encapsulation, and the semantics of equality, hashing, and comparators.
 
@@ -58,14 +58,14 @@ Migrating the core of the engine and the language interpreter to Native Image wa
 The real challenge is *extensions*.
 Enso has a polyglot extension mechanism that lets a user import any 3rd party Java or Python code at runtime.
 You cannot compile such extensions ahead of time; you have to load them at runtime.
-Python was not difficult: the [GraalPython](???) team had already solved this upstream.
+Python was not difficult: the [GraalPython](https://www.graalvm.org/python/) team had already solved this upstream.
 Loading and executing Java code (JVM bytecode) from a native image is more interesting.
 GraalVM [25.1](https://www.graalvm.org/release-notes/25.1/) adds this as an experimental option, as part of [project Crema](https://github.com/oracle/graal/issues/11327), but that version was not out yet when we worked on this.
 So we had to come up with our own solution.
 
 ### Two VMs in one process
 
-Native Image links [Substrate VM](???) into the binary: a small runtime with its own garbage collector (serial by default) and other support structures.
+Native Image links [Substrate VM](https://github.com/oracle/graal/tree/master/substratevm) into the binary: a small runtime with its own garbage collector (serial by default) and other support structures.
 Substrate cannot load classes or execute bytecode; only HotSpot can.
 So Enso loads HotSpot lazily into the same process: it locates the platform-specific native library (`libjvm.so`, `libjvm.dylib` or `jvm.dll`), loads it, and initializes the environment.
 
@@ -104,7 +104,7 @@ Links to the source code:
 - [jvm-channel](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-channel/src/main/java) ... Boots the other VM and sends serializable messages to it.
 - [jvm-interop](https://github.com/enso-org/enso/tree/4135f929f1046ee4ab62d9d09c155377e8542a1f/lib/java/jvm-interop/src/main/java) ... Represents other VM objects as local proxies and manages object handles.
 
-Huge shoutout goes to my former colleague [Jaroslav Tulach](???) for implementing the foundations of this entire mechanism.
+Huge shoutout goes to my former colleague [Jaroslav Tulach](https://github.com/JaroslavTulach) for implementing the foundations of this entire mechanism.
 
 
 
