@@ -15,10 +15,10 @@ const experience = (await getCollection('experience')).sort(byOrder);
 const mainJobs = experience.filter((e) => !e.data.minor);
 const minorJobs = experience.filter((e) => e.data.minor);
 const education = (await getCollection('education')).sort(byOrder);
-const topics = (await getCollection('topics')).sort(byOrder);
-// The About board: the first half of the topics left of the CPU, the rest right, in order.
-const topicsLeft = topics.slice(0, Math.ceil(topics.length / 2));
-const topicsRight = topics.slice(topicsLeft.length);
+const articles = (await getCollection('articles')).sort(byOrder);
+// The About board: the first half of the articles left of the CPU, the rest right, in order.
+const articlesLeft = articles.slice(0, Math.ceil(articles.length / 2));
+const articlesRight = articles.slice(articlesLeft.length);
 ---
 
 <BaseLayout animatedBackground>
@@ -143,9 +143,14 @@ const topicsRight = topics.slice(topicsLeft.length);
     </ul>
   </section>
 
-  <!-- Beyond the CV: "Articles" is printed on the CPU lid; the topics hang on wires at both sides. -->
+  <!-- Beyond the CV: "Articles" is printed on the CPU lid; the articles hang on wires at both sides. -->
   <section id="beyond-the-cv" class="mx-auto w-full max-w-6xl scroll-mt-10 px-4 py-16 sm:px-6">
-    <h2 class="reveal mb-10 text-3xl font-bold tracking-tight sm:text-4xl">Beyond the CV</h2>
+    <div class="reveal mb-10 flex flex-wrap items-end justify-between gap-4">
+      <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">Beyond the CV</h2>
+      <a href="/articles" class="text-sm font-medium text-accent hover:underline">
+        All articles →
+      </a>
+    </div>
     <div
       {...attr(hooks.wiredBoard)}
       {...attr(hooks.wiresFrom, '(min-width: 64rem)')}
@@ -166,7 +171,7 @@ const topicsRight = topics.slice(topicsLeft.length);
         </p>
         <CpuScene text={['Articles']} class="h-full w-full" />
       </div>
-      {[topicsLeft, topicsRight].map((column, c) => (
+      {[articlesLeft, articlesRight].map((column, c) => (
         <div
           class:list={[
             'grid gap-5',
@@ -174,13 +179,13 @@ const topicsRight = topics.slice(topicsLeft.length);
             'lg:row-start-1',
           ]}
         >
-          {column.map((topic) => (
+          {column.map((article) => (
             <Card
               wireSide={c === 0 ? 'left' : 'right'}
-              href={`/${topic.id}`}
-              title={topic.data.title}
-              meta={topic.data.tagline}
-              bullets={topic.data.summary}
+              href={`/articles/${article.id}`}
+              title={article.data.title}
+              meta={article.data.tagline}
+              bullets={article.data.summary}
             />
           ))}
         </div>

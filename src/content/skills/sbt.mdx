@@ -13,7 +13,7 @@ When your build becomes complex and you start creating custom tasks, the dev exp
 
 Having experienced sbt thoroughly helped me to understand the principle how [VueJS](https://vuejs.org/) figures out the reactive dependencies: the Vue's [computed](https://vuejs.org/guide/essentials/computed.html) function feels very similar to sbt's [:= (task declaration)](https://www.scala-sbt.org/1.x/docs/Task-Graph.html).
 
-While working in [Enso](/work/enso), more specifically on [JPMS / Mixing Scala and Java](/jpms#mixing-scala-and-java), I got to tweak its sbt build processes a lot.
+While working in [Enso](/work/enso), more specifically on [JPMS / Mixing Scala and Java](/articles/jpms#mixing-scala-and-java), I got to tweak its sbt build processes a lot.
 The whole Scala ecosystem, including `sbt` (version 1.10.6 used by Enso), seems to be stuck on Java 8.
 So `sbt` does not natively support [Java modules](https://openjdk.org/jeps/261) that were introduced in Java 9.
 This means that if your project works with Java modules in any way, you have to manage all the Java module related command line options like `--add-modules` and `--add-opens` yourself.

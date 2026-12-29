@@ -41,9 +41,9 @@ const education = defineCollection({
   }),
 });
 
-/** Non-work sections about me: values, AI & me, hobbies, opinions, ... */
-const topics = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/topics' }),
+/** Long texts about one subject: technologies, values, AI & me, hobbies, ... */
+const articles = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/articles' }),
   schema: z.object({
     title: z.string(),
     tagline: z.string(),
@@ -68,4 +68,4 @@ const skills = defineCollection({
   }),
 });
 
-export const collections = { experience, education, topics, skills };
+export const collections = { experience, education, articles, skills };

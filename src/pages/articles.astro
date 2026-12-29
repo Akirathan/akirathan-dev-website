@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+import Card from '../components/Card.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const articles = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="Articles · Pavel Marek" description="Articles by Pavel Marek.">
+  <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+    <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Articles</h1>
+    <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {articles.map((article) => (
+        <li>
+          <Card
+            href={`/articles/${article.id}`}
+            title={article.data.title}
+            titleTag="h2"
+            meta={article.data.tagline}
+            bullets={article.data.summary}
+          />
+        </li>
+      ))}
+    </ul>
+  </div>
+</BaseLayout>
