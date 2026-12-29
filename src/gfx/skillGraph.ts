@@ -595,11 +595,15 @@ export function startSkillGraph(root: HTMLElement): () => void {
   }
 
   /**
-   * The view lives in the URL, so that the Back button of the browser zooms out. A history entry
-   * without a state is one that the router of Astro leaves alone.
+   * The view lives in the URL, so that the Back button of the browser zooms out. The router of
+   * Astro leaves a history entry without a state alone, and loads the page again for one with a
+   * state. Thus the new entry has no state, and the entry that it comes from loses its state.
    */
   function navigate(hash: string) {
     if (location.hash.slice(1) !== hash) {
+      if (history.state !== null) {
+        history.replaceState(null, '');
+      }
       history.pushState(null, '', hash ? `#${hash}` : location.pathname + location.search);
     }
     sync();
