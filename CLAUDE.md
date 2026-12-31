@@ -57,6 +57,10 @@ WebGPU, so GPU visuals can be checked there too. Do not use Chrome (`mcp__claude
 unless the owner asks for it. If the Orca browser is not available or cannot do the check, say so
 and do not switch to Chrome silently.
 
+When you use Chrome and must resize its window, record the window size first (`window.outerWidth`
+and `window.outerHeight`). Set the window back to that size when you are done, also if the check
+failed.
+
 Before considering a change done, run `npm run check` and `npm run build`. There is no CI, so
 these local runs are the only check.
 
