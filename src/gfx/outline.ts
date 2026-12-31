@@ -1,9 +1,10 @@
 /**
- * Draws the SVG of the article outline: a small CPU package and the wires from the pads on its
- * right edge to the connectors in front of the items. Wires run with 45° turns, like the
- * background traces. All sizes are CSS pixels; the SVG fills the outline `nav` with a 1:1 view
+ * Draws the SVG of the article outline: a small CPU and the wires from the pads on its right
+ * edge to the connectors in front of the items. Wires run with 45° turns, like the background
+ * wires. All sizes are CSS pixels; the SVG fills the outline `nav` with a 1:1 view
  * box.
  */
+import { hooks, selector } from '../dom';
 
 const CHIP = { x: 0, width: 36, minHeight: 40, inset: 7 };
 /** Vertical distance between two pads, and horizontal distance between two parallel turns. */
@@ -14,9 +15,8 @@ const CONNECTOR = { width: 5, height: 12 };
 const SUB_CONNECTOR = { width: 4, height: 9 };
 
 /**
- * `items` holds all items in document order; `parents[i]` is the index of the `h2` item above an
- * `h3` item, or `null` for an `h2` item. The CPU has one pad for each `h2` item. An `h3` item
- * hangs on a branch from the connector of its parent.
+ * `items` are in document order. `parents[i]` is the index of the `h2` item above an `h3` item,
+ * or `null` for an `h2` item. An `h3` item hangs on a branch from the connector of its parent.
  */
 export function drawOutline(
   svg: SVGSVGElement,
@@ -31,46 +31,59 @@ export function drawOutline(
     const r = (li.querySelector('a') ?? li).getBoundingClientRect();
     return { x: r.left - box.left, y: r.top - box.top + r.height / 2 };
   });
+  const groups = items.map((li, i) =>
+    parents[i] === null ? null : li.closest(selector(hooks.outlineGroup)),
+  );
   // A group clips its items while it opens or closes. An item below the clip edge gets no wire.
-  const shown = items.map((li, i) => {
-    const group = parents[i] === null ? null : li.closest('[data-group]');
+  const shown = items.map((_, i) => {
+    const group = groups[i];
     return !group || targets[i].y <= group.getBoundingClientRect().bottom - box.top;
   });
-  const tops = items.flatMap((_, i) => (parents[i] === null ? [i] : []));
-  if (tops.length === 0) {
+  const h2Items = items.flatMap((_, i) => (parents[i] === null ? [i] : []));
+  if (h2Items.length === 0) {
     svg.replaceChildren();
     return;
   }
 
-  const n = tops.length;
-  const lastY = Math.max(...targets.filter((_, i) => shown[i]).map((t) => t.y));
-  const centreY = (targets[tops[0]].y + lastY) / 2;
+  const n = h2Items.length;
+  // An `h3` item counts by the open fraction of its group, so the CPU moves without steps.
+  const lastY = Math.max(
+    ...targets.map((t, i) => {
+      const parent = parents[i];
+      const group = groups[i];
+      if (parent === null || !group) {
+        return t.y;
+      }
+      return targets[parent].y + openFraction(group) * (t.y - targets[parent].y);
+    }),
+  );
+  const centreY = (targets[h2Items[0]].y + lastY) / 2;
   const chipHeight = Math.max(CHIP.minHeight, n * PITCH + 2 * CHIP.inset + 6);
   const chipTop = centreY - chipHeight / 2;
-  const padYs = tops.map((_, k) => centreY + (k - (n - 1) / 2) * PITCH);
+  const padYs = h2Items.map((_, k) => centreY + (k - (n - 1) / 2) * PITCH);
   const wireStart = CHIP.x + CHIP.width;
 
   // Wires that go up turn in order from the top item, wires that go down from the bottom item.
   // The outermost wire turns first, so no two wires cross.
-  const upCount = tops.filter((top, k) => targets[top].y < padYs[k] - 0.5).length;
+  const upCount = h2Items.filter((h2, k) => targets[h2].y < padYs[k] - 0.5).length;
   const lanes = Math.max(upCount, n - upCount, 1);
   const free =
-    Math.min(...tops.map((top) => targets[top].x)) - CONNECTOR.width - wireStart - 2 * CHAMFER - 8;
+    Math.min(...h2Items.map((h2) => targets[h2].x)) - CONNECTOR.width - wireStart - 2 * CHAMFER - 8;
   const pitch = Math.max(2, Math.min(PITCH, free / lanes));
 
   const parts: string[] = [chipMarkup(chipTop, chipHeight)];
-  tops.forEach((top, k) => {
-    const t = targets[top];
+  h2Items.forEach((h2, k) => {
+    const t = targets[h2];
     const y0 = padYs[k];
     const end = t.x - CONNECTOR.width;
     const rank = t.y < y0 ? k : n - 1 - k;
     const d = wirePath(wireStart, y0, wireStart + 6 + rank * pitch, end, t.y);
     parts.push(
-      `<g data-item="${top}">` +
+      `<g ${hooks.outlineWires}="${h2}">` +
         `<path class="wire" d="${d}"/>` +
         `<path class="pulse" pathLength="100" d="${d}"/>` +
         `<rect class="pad" x="${wireStart - 3}" y="${y0 - 1}" width="3" height="2" rx="0.5"/>` +
-        `<rect class="connector" x="${end}" y="${t.y - CONNECTOR.height / 2}" width="${CONNECTOR.width}" height="${CONNECTOR.height}" rx="1"/>` +
+        connectorMarkup(end, t.y, CONNECTOR) +
         `</g>`,
     );
 
@@ -80,27 +93,38 @@ export function drawOutline(
     const trunkTop = t.y + CONNECTOR.height / 2;
     let from = trunkTop;
     items.forEach((_, i) => {
-      if (parents[i] !== top || !shown[i]) {
+      if (parents[i] !== h2 || !shown[i]) {
         return;
       }
       const s = targets[i];
       const subEnd = s.x - SUB_CONNECTOR.width;
-      const c = Math.min(CHAMFER, subEnd - trunkX);
-      const tail = `V${s.y - c}L${trunkX + c} ${s.y}H${subEnd}`;
+      const chamfer = Math.min(CHAMFER, subEnd - trunkX);
+      const tail = `V${s.y - chamfer}L${trunkX + chamfer} ${s.y}H${subEnd}`;
       parts.push(
-        `<g data-item="${i}">` +
+        `<g ${hooks.outlineWires}="${i}">` +
           `<path class="wire" d="M${trunkX} ${from}${tail}"/>` +
           `<path class="lit" d="M${trunkX} ${trunkTop}${tail}"/>` +
           `<path class="pulse" pathLength="100" d="${d}H${trunkX}${tail}"/>` +
-          `<rect class="connector" x="${subEnd}" y="${s.y - SUB_CONNECTOR.height / 2}" width="${SUB_CONNECTOR.width}" height="${SUB_CONNECTOR.height}" rx="1"/>` +
+          connectorMarkup(subEnd, s.y, SUB_CONNECTOR) +
           `</g>`,
       );
-      from = s.y - c;
+      from = s.y - chamfer;
     });
   });
 
   // innerHTML on an SVG element parses the markup in the SVG namespace.
   svg.innerHTML = parts.join('');
+}
+
+/** 0 for a closed group, 1 for an open one. The items keep their full layout below the clip. */
+function openFraction(group: Element): number {
+  const box = group.getBoundingClientRect();
+  const full = group.querySelector('li:last-child')!.getBoundingClientRect().bottom - box.top;
+  return Math.min(1, box.height / full);
+}
+
+function connectorMarkup(x: number, y: number, size: { width: number; height: number }): string {
+  return `<rect class="connector" x="${x}" y="${y - size.height / 2}" width="${size.width}" height="${size.height}" rx="1"/>`;
 }
 
 /** Horizontal, a 45° turn, vertical, a 45° turn back, horizontal to the connector. */

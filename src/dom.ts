@@ -31,6 +31,12 @@ export const hooks = {
   graphArrow: 'data-graph-arrow',
   /** A link of the view switch: `graph` or `list`. */
   viewSwitch: 'data-view-switch',
+  /** The `nav` of the article outline (`Outline.astro`). */
+  outline: 'data-outline',
+  /** The `h3` items of one `h2` item of the outline. */
+  outlineGroup: 'data-outline-group',
+  /** The wires of one outline item in the SVG; its value is the index of the item. */
+  outlineWires: 'data-outline-wires',
 } as const;
 
 export const states = {
@@ -38,8 +44,12 @@ export const states = {
   ready: 'data-ready',
   /** A wired board has drawn its wires. */
   wired: 'data-wired',
-  /** The active card of a wired board, and its wire. */
+  /** The active card of a wired board or item of the outline, and its wire. */
   on: 'data-on',
+  /** An outline group whose section is in view. */
+  open: 'data-open',
+  /** The `h2` item of the outline above the `h3` item that is on, and its wire. */
+  trail: 'data-trail',
   /** The skill graph is at rest after a change of view. */
   settled: 'data-settled',
   /** A node, wire, or arrow of the skill graph that is out of view. */

@@ -1,4 +1,5 @@
 ---
+import { attr, hooks } from '../dom';
 import type { OutlineSection } from '../markdown/outlineSections';
 
 /**
@@ -12,11 +13,11 @@ interface Props {
 }
 
 const { sections } = Astro.props;
-const link =
+const linkClass =
   'trace-border relative block rounded-md border border-transparent leading-snug text-muted transition-colors duration-300';
 ---
 
-<nav aria-label="On this page" data-outline class="relative w-full max-w-md">
+<nav aria-label="On this page" {...attr(hooks.outline)} class="relative w-full max-w-md">
   <svg
     aria-hidden="true"
     class="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
@@ -24,15 +25,15 @@ const link =
   <ol class="space-y-2 py-2 pl-22">
     {sections.map((section) => (
       <li>
-        <a href={`#${section.slug}`} class:list={[link, 'px-2.5 py-1 text-sm']}>
+        <a href={`#${section.slug}`} class:list={[linkClass, 'px-2.5 py-1 text-sm']}>
           {section.text}
         </a>
         {section.children.length > 0 && (
-          <div data-group>
+          <div {...attr(hooks.outlineGroup)}>
             <ol class="pl-4">
               {section.children.map((child) => (
                 <li class="pt-1.5 pb-px">
-                  <a href={`#${child.slug}`} class:list={[link, 'px-2 py-0.5 text-xs']}>
+                  <a href={`#${child.slug}`} class:list={[linkClass, 'px-2 py-0.5 text-xs']}>
                     {child.text}
                   </a>
                 </li>
@@ -59,19 +60,19 @@ const link =
 
   /* A group animates its height through the grid row. The list clips only vertically, so the
      border trace and the focus ring keep their room at the sides. */
-  [data-group] {
+  [data-outline-group] {
     display: grid;
     grid-template-rows: 1fr;
   }
 
-  [data-group] > ol {
+  [data-outline-group] > ol {
     min-height: 0;
     overflow-y: clip;
   }
 
   /* Without scripting, every group stays open. */
   @media (scripting: enabled) {
-    [data-group]:not([data-open]) {
+    [data-outline-group]:not([data-open]) {
       grid-template-rows: 0fr;
       visibility: hidden;
     }
@@ -151,7 +152,7 @@ const link =
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    [data-group] {
+    [data-outline-group] {
       transition:
         grid-template-rows 250ms ease,
         visibility 250ms;
@@ -174,12 +175,13 @@ const link =
 </style>
 
 <script>
+  import { hooks, selector, states } from '../dom';
   import { drawOutline } from '../gfx/outline';
 
   let dispose: (() => void) | null = null;
 
   document.addEventListener('astro:page-load', () => {
-    const nav = document.querySelector<HTMLElement>('[data-outline]');
+    const nav = document.querySelector<HTMLElement>(selector(hooks.outline));
     if (nav) {
       dispose = startOutline(nav);
     }
@@ -200,29 +202,33 @@ const link =
       const parent = li.parentElement!.closest('li');
       return parent ? items.indexOf(parent) : null;
     });
-    const groups = items.map((li) => li.querySelector(':scope > [data-group]'));
+    const groups = items.map((li) => li.querySelector(`:scope > ${selector(hooks.outlineGroup)}`));
 
     let scrolled: number | null = null;
     let hovered: number | null = null;
 
     function paint() {
+      const open = scrolled === null ? null : (parents[scrolled] ?? scrolled);
+      // A focused item keeps its focus when its group closes, and no `focusout` comes.
+      if (hovered !== null && parents[hovered] !== null && parents[hovered] !== open) {
+        hovered = null;
+      }
       const active = hovered ?? scrolled;
       const trail = active === null ? null : parents[active];
-      const open = scrolled === null ? null : (parents[scrolled] ?? scrolled);
       items.forEach((li, i) => {
-        li.toggleAttribute('data-on', i === active);
-        li.toggleAttribute('data-trail', i === trail);
-        groups[i]?.toggleAttribute('data-open', i === open);
+        li.toggleAttribute(states.on, i === active);
+        li.toggleAttribute(states.trail, i === trail);
+        groups[i]?.toggleAttribute(states.open, i === open);
         if (i === active) {
           links[i].setAttribute('aria-current', 'location');
         } else {
           links[i].removeAttribute('aria-current');
         }
       });
-      svg.querySelectorAll<SVGElement>('[data-item]').forEach((g) => {
-        const i = Number(g.dataset.item);
-        g.toggleAttribute('data-on', i === active);
-        g.toggleAttribute('data-trail', i === trail);
+      svg.querySelectorAll(selector(hooks.outlineWires)).forEach((g) => {
+        const i = Number(g.getAttribute(hooks.outlineWires));
+        g.toggleAttribute(states.on, i === active);
+        g.toggleAttribute(states.trail, i === trail);
       });
     }
 
@@ -278,9 +284,11 @@ const link =
     list.addEventListener('focusin', enter);
     list.addEventListener('focusout', leave);
 
-    // The size of the `nav` changes on each frame while a group opens or closes.
+    // While groups open and close, their sizes change on each frame. The size of the `nav` can
+    // stay the same when one group replaces another.
     const resize = new ResizeObserver(layout);
     resize.observe(nav);
+    groups.forEach((group) => group && resize.observe(group));
     window.addEventListener('scroll', onScroll, { passive: true });
     spy();
 
