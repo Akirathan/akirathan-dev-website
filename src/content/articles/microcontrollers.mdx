@@ -7,16 +7,15 @@ summary:
 draft: true
 ---
 
-I had been working with microcontrollers as part of my [bachelor's thesis](/education/university) and also in [ComAp](/work/comap).
+I worked with microcontrollers as part of my [bachelor's thesis](/education/university) and also at [ComAp](/work/comap).
 
 Below, I list a few surprises for anybody coming from the high-level SW world like JavaScript:
 
 ## No dynamic memory allocation
 
 C++'s `new` operator does not work.
-More specifically, you can configure a heap memory region in the linker script, but it was easier for me just not to do dynamic memory allocation.
-There is no operating system that would allocate a new memory page for you.
-There is not even any hardware for virtual addressing.
+Strictly speaking, you can configure a heap memory region in the linker script, but it was easier for me just not to do dynamic memory allocation.
+There is no operating system that would allocate a new memory page for you, and not even any hardware for virtual addressing.
 The available memory is "allocated" during build time via the linker script - you have hard-coded addresses of everything that you can use.
 
 ## No parallelism
@@ -28,15 +27,15 @@ But you can still somehow emulate asynchronous code by implementing handlers tha
 
 A small [real-time OS](https://en.wikipedia.org/wiki/Real-time_operating_system), like FreeRTOS, is not really an operating system.
 It is just a scheduler of tasks implemented as a bunch of C code and assembly.
-If you need to implement a file system, or a network stack, you often need to refer to other 3rd party implementations.
+If you need a file system or a network stack, you often have to reach for 3rd party implementations.
 
 ## Bit manipulation
 
 Embedded programming, probably along with cryptography, is one of the few fields where bit manipulation is very prevalent.
 Any interaction with the device, like lighting up a diode, reading a buffer from a network card, or holding a higher voltage on some wire, is done by writing certain bits to some addresses or reading them from there.
-Usually, a decent embedded device manufacturer will publish source code that will do that for you, so you don't have to figure out which bit exactly you need to trigger.
+Usually, a decent embedded device manufacturer publishes source code that does that for you, so you don't have to figure out which bit exactly you need to trigger.
 
-## Datasheet and oscilloscope is daily bread
+## Datasheet and oscilloscope are daily bread
 
 Day-to-day programming requires you to have a datasheet and a reference manual open all the time.
 They list all the device features and explain what happens when you write certain bits to certain addresses.
@@ -45,7 +44,6 @@ For that, you need to connect an [oscilloscope](???) to the wire.
 
 ## Takeaways
 
-I learned a lot.
-For example not to take all our high level programming languages, like Java or Python, and their tooling for granted.
-Vast majority of my former colleagues were hardware engineers.
-At the end, I have decided not to pursue embedded programming anymore: hardware design does not seem to be my cup of tea.
+I learned a lot, for example not to take all our high-level programming languages, like Java or Python, and their tooling for granted.
+The vast majority of my former colleagues were hardware engineers.
+In the end, I decided not to pursue embedded programming anymore: hardware design does not seem to be my cup of tea.
