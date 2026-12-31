@@ -16,9 +16,10 @@ const { skill, usedAt } = Astro.props;
 const article = await hasArticle(skill);
 const icon = skillIcon(skill);
 const level = skill.expertise;
-// Only a card with a note links to a page that has the matching names.
+// Only a skill article page has the matching names. An article under /articles does not.
+const morphs = article && skill.article === undefined;
 const morph = (part: string) =>
-  article ? `view-transition-name: ${skillTransitionName(skill)}-${part}` : undefined;
+  morphs ? `view-transition-name: ${skillTransitionName(skill)}-${part}` : undefined;
 ---
 
 <div

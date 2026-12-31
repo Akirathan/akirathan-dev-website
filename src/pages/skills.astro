@@ -18,8 +18,13 @@ const usedAt = await usedAtBySkill();
 
 // A skill node opens the skill article. Without an article, it opens the skill card.
 const withArticle = await skillsWithArticle();
-const nodeHref = (skill: Skill) =>
-  withArticle.has(skill.slug) ? skillArticleHref(skill) : `#${skill.slug}`;
+
+function nodeHref(skill: Skill): string {
+  if (withArticle.has(skill.slug)) {
+    return skillArticleHref(skill);
+  }
+  return `#${skill.slug}`;
+}
 ---
 
 <BaseLayout

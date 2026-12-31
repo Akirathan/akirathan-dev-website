@@ -12,6 +12,10 @@ export interface Skill {
    * `src/content/skills/`, and of an optional icon in `src/assets/skills/`.
    */
   slug: string;
+  /**
+   * If not-null, the URL of a long-form article about this skill.
+   */
+  article?: string;
   /** One short line, optional. Shown as the tagline of the long-form note. */
   note?: string;
   /** Self-assessed expertise, an integer from 1 to 10. Shown as a meter in the chip on /skills. */
@@ -58,7 +62,7 @@ export const skillCategories: SkillCategory[] = [
       { label: 'Interpreters', slug: 'interpreters' },
       { label: 'GraalVM', slug: 'graalvm' },
       { label: 'Truffle', slug: 'truffle' },
-      { label: 'Native Image', slug: 'native-image' },
+      { label: 'Native Image', slug: 'native-image', article: '/articles/native-image' },
       { label: 'JPMS', slug: 'jpms', note: 'Java Platform Module System.' },
       { label: 'Benchmarking', slug: 'benchmarking' },
       { label: 'Language design', slug: 'language-design' },
@@ -136,8 +140,8 @@ export const skillHref = (skill: Skill) => `/skills#${skill.slug}`;
 /** `view-transition-name` prefix shared by the card on /skills and the note page. */
 export const skillTransitionName = (skill: Skill) => `skill-${skill.slug}`;
 
-/** The long-form note, if `src/content/skills/<slug>.mdx` exists. */
-export const skillArticleHref = (skill: Skill) => `/skills/${skill.slug}`;
+/** The long text of a skill: its `article`, else the skill article `src/content/skills/<slug>.mdx`. */
+export const skillArticleHref = (skill: Skill) => skill.article ?? `/skills/${skill.slug}`;
 
 export function skillCategoryOf(skill: Skill): SkillCategory {
   return skillCategories.find((c) => c.skills.includes(skill))!;

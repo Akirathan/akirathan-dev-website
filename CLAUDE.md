@@ -85,7 +85,9 @@ render as chips that link to `/skills#<slug>`; an unknown tag fails the build (`
 throws). A skill gets a skill article (long-form text) by adding
 `src/content/skills/<slug>.mdx`: the chip then links to `/skills/<slug>` from everywhere. A
 skill gets an icon by adding `src/assets/skills/<slug>.png` (256 px, transparent; official
-logos only). A skill article whose file name matches no slug fails the build. A skill gets an expertise
+logos only). A skill article whose file name matches no slug fails the build. A skill links to
+an article under `/articles` instead when `article` (the URL, `/articles/<id>`) is set in
+`skills.ts`; an unknown URL, or a skill with both, fails the build. A skill gets an expertise
 meter in its card on `/skills` by setting `expertise` (integer 1-10) in `skills.ts`; in the list
 view the segments fill with a CSS animation when the card comes into view (an
 `IntersectionObserver` in `skills.astro` sets `data-inview` on the list item; the cards rise on
