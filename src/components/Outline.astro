@@ -207,14 +207,28 @@ const linkClass =
     let scrolled: number | null = null;
     let hovered: number | null = null;
 
+    /** The `h2` item above an `h3` item. */
+    function parentOf(item: number | null): number | null {
+      if (item === null) {
+        return null;
+      }
+      return parents[item];
+    }
+
+    /** The `h2` item of the section that holds the item. */
+    function sectionOf(item: number | null): number | null {
+      return parentOf(item) ?? item;
+    }
+
     function paint() {
-      const open = scrolled === null ? null : (parents[scrolled] ?? scrolled);
+      const open = sectionOf(scrolled);
+      const hoveredParent = parentOf(hovered);
       // A focused item keeps its focus when its group closes, and no `focusout` comes.
-      if (hovered !== null && parents[hovered] !== null && parents[hovered] !== open) {
+      if (hoveredParent !== null && hoveredParent !== open) {
         hovered = null;
       }
       const active = hovered ?? scrolled;
-      const trail = active === null ? null : parents[active];
+      const trail = parentOf(active);
       items.forEach((li, i) => {
         li.toggleAttribute(states.on, i === active);
         li.toggleAttribute(states.trail, i === trail);
