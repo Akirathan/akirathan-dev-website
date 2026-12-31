@@ -18,6 +18,7 @@ tags:
   - C
   - C++
 ---
+import Note from "@/components/mdx/Note.astro";
 
 I learned a great deal at the university.
 Despite the obvious theoretical background, I also played with some technologies that I would otherwise not be able to play with.
@@ -26,7 +27,7 @@ For example:
 - [OpenMP](https://www.openmp.org).
 - [CUDA](https://developer.nvidia.com/cuda-toolkit).
 - A custom scheduler for Kubernetes.
-- STM32.
+- [STM32 microcontroller](/articles/microcontrollers).
 
 ## Compilers and interpreters
 
@@ -36,6 +37,9 @@ The topic was "Implementation of [ALTREP](https://svn.r-project.org/R/branches/A
 If you are interested in more details, check out [this page](/articles/fastr).
 
 ## Microcontrollers
+<Note>
+  See [Microcontrollers article](/articles/microcontrollers).
+</Note>
 
 Playing with a small STM32 microcontroller - a single core, a few KB of RAM and 256 KB of flash memory.
 This was a nice low-level introduction to the SW world, where SW meets HW tightly.
@@ -44,32 +48,6 @@ Done as a bachelor thesis with the goal to develop a thermostat with configurabl
 GH repo: [Akirathan/STM32-smart-heating](https://github.com/Akirathan/STM32-smart-heating).
 Later, I started a part-time job at [ComAp](/work/comap) based on this work.
 This work also led to a [contribution](https://www.eclipse.org/lists//cdt-dev/msg32396.html) to Eclipse CDT - I have implemented a code generation feature there that generates code for virtual method overrides in C++.
-
-Below, I list a few surprises for anybody coming from the high-level SW world like JavaScript:
-
-### No dynamic memory allocation
-
-C++'s `new` operator does not work.
-More specifically, you can configure a heap memory region in the linker script, but it was easier for me just not to do dynamic memory allocation.
-There is no operating system that would allocate a new memory page for you.
-There are not even any virtual addressing instructions.
-The available memory is "allocated" during build time via the linker script - you have hard-coded addresses of everything that you can use.
-
-### No parallelism
-
-There is, obviously, no parallelism when you have just a single core.
-But you can still somehow emulate asynchronous code by implementing handlers that will be called based on interrupts - for example when some internal clock ticks.
-
-### Bit manipulation
-
-Embedded programming, probably along with cryptography, is one of the few fields where bit manipulation is very prevalent.
-Any interaction with the device, like lighting up a diode, reading a buffer from a network card, or holding a higher voltage on some wire, is done by writing certain bits to some addresses or reading them from there.
-Usually, a decent embedded device manufacturer will publish source code that will do that for you, so you don't have to figure out which bit exactly you need to trigger.
-
-### Real-time OS is not an OS
-
-[Real-time OS](https://en.wikipedia.org/wiki/Real-time_operating_system) is not really an operating system.
-It is just a scheduler of tasks implemented as a bunch of C code and assembly.
 
 ## Kubernetes scheduler
 
