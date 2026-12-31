@@ -92,9 +92,12 @@ view the segments fill with a CSS animation when the card comes into view (an
 the same signal), in the skill graph they fill when a skill node becomes a skill card.
 
 Article pages with two or more `h2` headings get an outline in the left gutter from the `lg`
-breakpoint (`Outline.astro`, drawn by `src/gfx/outline.ts`): an SVG chip with one wire per
-heading, 45° turns. The item of the section in view, or under the pointer, gets `data-on`; CSS
-lights its wire, runs the pulses, and plays the shared `trace-border` (also used by
+breakpoint (`Outline.astro`, drawn by `src/gfx/outline.ts`): an SVG chip with one wire per `h2`,
+45° turns. The `h3` items of an `h2` form a group (`data-group`) that is open (`data-open`) only
+while that section is in view; each hangs on a branch from the connector of its `h2`. Deeper
+headings stay out (`src/markdown/outlineSections.ts`). The item of the section in view, or under
+the pointer, gets `data-on`, and the parent of an `h3` item that is on gets `data-trail`; CSS
+lights the wires, runs the pulses, and plays the shared `trace-border` (also used by
 `SkillCard.astro`, defined in `global.css`).
 Every `h2` in an article links to itself (permalink, a gray `¶` on hover): the hast plugin
 `src/markdown/headingAnchors.ts`, registered on the `satteri()` processor in `astro.config.mjs`.

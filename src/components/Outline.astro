@@ -1,16 +1,19 @@
 ---
-import type { MarkdownHeading } from 'astro';
+import type { OutlineSection } from '../markdown/outlineSections';
 
 /**
  * Article outline for wide screens: a small CPU at the left with one wire to each `h2`. The item
  * of the section in view (or under the pointer) is active: its wire lights up and pulses run from
- * the CPU to its connector. Without scripting, it is a plain list of links.
+ * the CPU to its connector. The `h3` items of an `h2` form a group that is open while that
+ * section is in view. Without scripting, it is a plain nested list of links.
  */
 interface Props {
-  headings: MarkdownHeading[];
+  sections: OutlineSection[];
 }
 
-const { headings } = Astro.props;
+const { sections } = Astro.props;
+const link =
+  'trace-border relative block rounded-md border border-transparent leading-snug text-muted transition-colors duration-300';
 ---
 
 <nav aria-label="On this page" data-outline class="relative w-full max-w-md">
@@ -19,14 +22,24 @@ const { headings } = Astro.props;
     class="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
   ></svg>
   <ol class="space-y-2 py-2 pl-22">
-    {headings.map((h) => (
+    {sections.map((section) => (
       <li>
-        <a
-          href={`#${h.slug}`}
-          class="trace-border relative block rounded-md border border-transparent px-2.5 py-1 text-sm leading-snug text-muted transition-colors duration-300"
-        >
-          {h.text}
+        <a href={`#${section.slug}`} class:list={[link, 'px-2.5 py-1 text-sm']}>
+          {section.text}
         </a>
+        {section.children.length > 0 && (
+          <div data-group>
+            <ol class="pl-4">
+              {section.children.map((child) => (
+                <li class="pt-1.5 pb-px">
+                  <a href={`#${child.slug}`} class:list={[link, 'px-2 py-0.5 text-xs']}>
+                    {child.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </li>
     ))}
   </ol>
@@ -38,6 +51,30 @@ const { headings } = Astro.props;
     border-color: color-mix(in oklab, var(--color-accent) 70%, transparent);
     background-color: color-mix(in oklab, var(--color-ink-soft) 70%, transparent);
     color: var(--color-paper);
+  }
+
+  :global([data-trail]) > a {
+    color: var(--color-paper);
+  }
+
+  /* A group animates its height through the grid row. The list clips only vertically, so the
+     border trace and the focus ring keep their room at the sides. */
+  [data-group] {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+
+  [data-group] > ol {
+    min-height: 0;
+    overflow-y: clip;
+  }
+
+  /* Without scripting, every group stays open. */
+  @media (scripting: enabled) {
+    [data-group]:not([data-open]) {
+      grid-template-rows: 0fr;
+      visibility: hidden;
+    }
   }
 
   /* The pulse dash is 10 of 150 units on a path of 100, so its head reaches the connector at
@@ -72,6 +109,14 @@ const { headings } = Astro.props;
     transition: stroke 300ms;
   }
 
+  /* The path from the connector of an `h2` to an `h3` item, over the wires of the items above. */
+  [data-outline] :global(.lit) {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 1.25;
+    transition: stroke 300ms;
+  }
+
   [data-outline] :global(.pulse) {
     fill: none;
     stroke: var(--color-paper);
@@ -91,17 +136,27 @@ const { headings } = Astro.props;
     transition: fill 300ms;
   }
 
-  [data-outline] :global([data-on] .wire) {
+  [data-outline] :global([data-on] .wire),
+  [data-outline] :global([data-on] .lit),
+  [data-outline] :global([data-trail] .wire) {
     stroke: color-mix(in oklab, var(--color-accent) 80%, transparent);
   }
 
   [data-outline] :global([data-on] .connector),
-  [data-outline] :global([data-on] .pad) {
+  [data-outline] :global([data-on] .pad),
+  [data-outline] :global([data-trail] .connector),
+  [data-outline] :global([data-trail] .pad) {
     fill: var(--color-accent);
     opacity: 1;
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    [data-group] {
+      transition:
+        grid-template-rows 250ms ease,
+        visibility 250ms;
+    }
+
     a:hover::before,
     :global([data-on]) > a::before {
       animation: trace 1.4s cubic-bezier(0.45, 0, 0.3, 1);
@@ -137,38 +192,48 @@ const { headings } = Astro.props;
 
   function startOutline(nav: HTMLElement): () => void {
     const svg = nav.querySelector('svg')!;
+    // All items in document order: each `h2` item, then the `h3` items of its group.
     const items = [...nav.querySelectorAll('li')];
-    const headings = items.map((li) => {
-      const id = decodeURIComponent(li.querySelector('a')!.hash.slice(1));
-      return document.getElementById(id);
+    const links = items.map((li) => li.querySelector('a')!);
+    const headings = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const parents = items.map((li) => {
+      const parent = li.parentElement!.closest('li');
+      return parent ? items.indexOf(parent) : null;
     });
+    const groups = items.map((li) => li.querySelector(':scope > [data-group]'));
 
     let scrolled: number | null = null;
     let hovered: number | null = null;
 
-    const paint = () => {
+    function paint() {
       const active = hovered ?? scrolled;
+      const trail = active === null ? null : parents[active];
+      const open = scrolled === null ? null : (parents[scrolled] ?? scrolled);
       items.forEach((li, i) => {
         li.toggleAttribute('data-on', i === active);
+        li.toggleAttribute('data-trail', i === trail);
+        groups[i]?.toggleAttribute('data-open', i === open);
         if (i === active) {
-          li.querySelector('a')!.setAttribute('aria-current', 'location');
+          links[i].setAttribute('aria-current', 'location');
         } else {
-          li.querySelector('a')!.removeAttribute('aria-current');
+          links[i].removeAttribute('aria-current');
         }
       });
-      svg
-        .querySelectorAll('[data-item]')
-        .forEach((g, i) => g.toggleAttribute('data-on', i === active));
-    };
+      svg.querySelectorAll<SVGElement>('[data-item]').forEach((g) => {
+        const i = Number(g.dataset.item);
+        g.toggleAttribute('data-on', i === active);
+        g.toggleAttribute('data-trail', i === trail);
+      });
+    }
 
-    const layout = () => {
-      drawOutline(svg, nav, items);
+    function layout() {
+      drawOutline(svg, nav, items, parents);
       paint();
-    };
+    }
 
     // The section in view is the last one whose heading is above 30 % of the viewport. At the
     // end of the page the last section counts, even when its heading cannot reach that line.
-    const spy = () => {
+    function spy() {
       const line = window.innerHeight * 0.3;
       let current: number | null = null;
       headings.forEach((h, i) => {
@@ -185,39 +250,35 @@ const { headings } = Astro.props;
         scrolled = current;
         paint();
       }
-    };
+    }
 
     let frame = 0;
-    const onScroll = () => {
+    function onScroll() {
       if (!frame) {
         frame = requestAnimationFrame(() => {
           frame = 0;
           spy();
         });
       }
-    };
+    }
 
-    const listeners = items.map((li, i) => {
-      const enter = () => {
-        hovered = i;
-        paint();
-      };
-      const leave = () => {
-        hovered = null;
-        paint();
-      };
-      li.addEventListener('pointerenter', enter);
-      li.addEventListener('pointerleave', leave);
-      li.addEventListener('focusin', enter);
-      li.addEventListener('focusout', leave);
-      return () => {
-        li.removeEventListener('pointerenter', enter);
-        li.removeEventListener('pointerleave', leave);
-        li.removeEventListener('focusin', enter);
-        li.removeEventListener('focusout', leave);
-      };
-    });
+    // `pointerover` and `focusin` bubble: the innermost item under the pointer is the active one.
+    function enter(event: Event) {
+      const li = (event.target as Element).closest('li');
+      hovered = li ? items.indexOf(li) : null;
+      paint();
+    }
+    function leave() {
+      hovered = null;
+      paint();
+    }
+    const list = nav.querySelector('ol')!;
+    list.addEventListener('pointerover', enter);
+    list.addEventListener('pointerleave', leave);
+    list.addEventListener('focusin', enter);
+    list.addEventListener('focusout', leave);
 
+    // The size of the `nav` changes on each frame while a group opens or closes.
     const resize = new ResizeObserver(layout);
     resize.observe(nav);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -227,7 +288,10 @@ const { headings } = Astro.props;
       resize.disconnect();
       window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frame);
-      listeners.forEach((remove) => remove());
+      list.removeEventListener('pointerover', enter);
+      list.removeEventListener('pointerleave', leave);
+      list.removeEventListener('focusin', enter);
+      list.removeEventListener('focusout', leave);
     };
   }
 </script>
