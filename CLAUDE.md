@@ -52,6 +52,11 @@ npm run format:check
 When starting the dev server as an agent, use background mode: `npx astro dev --background`,
 then manage it with `npx astro dev stop | status | logs`.
 
+To test the site in a browser, use the Orca browser through the `orca-cli` skill. It supports
+WebGPU, so GPU visuals can be checked there too. Do not use Chrome (`mcp__claude-in-chrome__*`)
+unless the owner asks for it. If the Orca browser is not available or cannot do the check, say so
+and do not switch to Chrome silently.
+
 Before considering a change done, run `npm run check` and `npm run build`. There is no CI, so
 these local runs are the only check.
 
