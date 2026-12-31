@@ -27,3 +27,7 @@ export function outlineSections(headings: MarkdownHeading[]): OutlineSection[] {
   }
   return sections;
 }
+
+export function shouldOutlineBeVisible(sections: OutlineSection[]): boolean {
+  return sections.length >= 2;
+}
