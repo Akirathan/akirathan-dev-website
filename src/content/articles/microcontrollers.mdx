@@ -16,7 +16,7 @@ Below, I list a few surprises for anybody coming from the high-level SW world li
 C++'s `new` operator does not work.
 More specifically, you can configure a heap memory region in the linker script, but it was easier for me just not to do dynamic memory allocation.
 There is no operating system that would allocate a new memory page for you.
-There are not even any virtual addressing instructions.
+There is not even any hardware for virtual addressing.
 The available memory is "allocated" during build time via the linker script - you have hard-coded addresses of everything that you can use.
 
 ## No parallelism
@@ -26,9 +26,9 @@ But you can still somehow emulate asynchronous code by implementing handlers tha
 
 ## Real-time OS is not an OS
 
-[Real-time OS](https://en.wikipedia.org/wiki/Real-time_operating_system) is not really an operating system.
+A small [real-time OS](https://en.wikipedia.org/wiki/Real-time_operating_system), like FreeRTOS, is not really an operating system.
 It is just a scheduler of tasks implemented as a bunch of C code and assembly.
-If you need to implement a file system, or a network stack, you need to refer to other 3rd party implementations.
+If you need to implement a file system, or a network stack, you often need to refer to other 3rd party implementations.
 
 ## Bit manipulation
 
@@ -38,8 +38,8 @@ Usually, a decent embedded device manufacturer will publish source code that wil
 
 ## Datasheet and oscilloscope is daily bread
 
-Day-to-day programming requires you to have a datasheet open all the time.
-It lists all the device features and explains what happens when you write certain bits to certain addresses.
+Day-to-day programming requires you to have a datasheet and a reference manual open all the time.
+They list all the device features and explain what happens when you write certain bits to certain addresses.
 Standard step-by-step debugging of the code is usually also possible, but you often need to know what exactly happens on some wires.
 For that, you need to connect an [oscilloscope](???) to the wire.
 
@@ -49,4 +49,3 @@ I learned a lot.
 For example not to take all our high level programming languages, like Java or Python, and their tooling for granted.
 Vast majority of my former colleagues were hardware engineers.
 At the end, I have decided not to pursue embedded programming anymore: hardware design does not seem to be my cup of tea.
-
