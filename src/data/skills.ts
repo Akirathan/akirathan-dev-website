@@ -63,7 +63,7 @@ export const skillCategories: SkillCategory[] = [
       { label: 'GraalVM', slug: 'graalvm' },
       { label: 'Truffle', slug: 'truffle' },
       { label: 'Native Image', slug: 'native-image', article: '/articles/native-image' },
-      { label: 'JPMS', slug: 'jpms', note: 'Java Platform Module System.' },
+      { label: 'JPMS', slug: 'jpms', article: '/articles/jpms', note: 'Java Platform Module System.' },
       { label: 'Benchmarking', slug: 'benchmarking' },
       { label: 'Language design', slug: 'language-design' },
     ],
