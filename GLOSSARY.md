@@ -19,6 +19,14 @@ _Avoid_: Prose, body copy, content text
 The short sentences and bullets on the landing page and in cards.
 _Avoid_: Teaser, blurb, card copy
 
+**Looking-for page**:
+The page at `/looking-for` that tells the reader what kind of job the owner wants.
+_Avoid_: Job page, hire page
+
+**Short facts**:
+The block of label and value pairs at the top of the looking-for page.
+_Avoid_: Summary, key points
+
 **Label**:
 A short text that is not a sentence: a chip, an eyebrow, a navigation item, or a meta line.
 _Avoid_: Caption, tag text, small text
@@ -36,6 +44,11 @@ _Avoid_: Display font, title font
 **Nav bar**:
 The bar at the top of each page that holds the site name and the main navigation items.
 _Avoid_: Header, navbar, top bar, menu
+
+**Status**:
+The small label "Open to new roles" with the dot, in the footer and in the hero of the landing
+page.
+_Avoid_: Badge, pill
 
 **Outline**:
 The list of the headings of an article, beside the article text, with a CPU and a wire to each
