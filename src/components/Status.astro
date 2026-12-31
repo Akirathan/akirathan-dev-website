@@ -1,20 +1,11 @@
 ---
 /** The status: a small label with a dot that links to the looking-for page. */
-interface Props {
-  class?: string;
-}
-
 export const statusText = 'Open to new roles';
-
-const { class: className } = Astro.props;
 ---
 
 <a
   href="/looking-for"
-  class:list={[
-    'status inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/5 px-3 py-1 text-xs text-accent',
-    className,
-  ]}
+  class="status inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/5 px-3 py-1 text-xs text-accent"
 >
   <span aria-hidden="true" class="dot relative size-1.5 rounded-full bg-accent"></span>
   {statusText}
