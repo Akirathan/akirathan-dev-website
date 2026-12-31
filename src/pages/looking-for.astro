@@ -1,0 +1,45 @@
+---
+import { z } from 'astro/zod';
+import ArticleLayout from '@/layouts/ArticleLayout.astro';
+import { statusText } from '@/components/Status.astro';
+import { Content, frontmatter, getHeadings } from '@/content/looking-for.mdx';
+
+const { title, description, facts } = z
+  .object({
+    title: z.string(),
+    description: z.string(),
+    /** The short facts, in the order they show. */
+    facts: z.array(z.object({ label: z.string(), value: z.string() })),
+  })
+  .parse(frontmatter);
+---
+
+<ArticleLayout
+  headings={getHeadings()}
+  title={title}
+  description={description}
+  eyebrow={statusText}
+  backHref="/"
+  backLabel="Back"
+>
+  <dl
+    slot="header"
+    class="mt-8 grid grid-cols-[auto_1fr] gap-x-6 rounded-2xl border border-paper/10 bg-ink-soft/60 px-6 py-2 backdrop-blur-sm"
+  >
+    {facts.map(({ label, value }) => (
+      <div class="col-span-2 grid grid-cols-subgrid items-baseline border-b border-paper/10 py-3 last:border-b-0">
+        <dt class="text-xs font-medium tracking-widest text-muted uppercase">{label}</dt>
+        <dd class="text-paper">{value}</dd>
+      </div>
+    ))}
+  </dl>
+  <Content />
+  <p class="not-prose mt-12">
+    <a
+      href="/contact"
+      class="inline-block rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-paper"
+    >
+      Contact
+    </a>
+  </p>
+</ArticleLayout>

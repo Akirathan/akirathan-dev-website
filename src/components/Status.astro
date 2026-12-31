@@ -1,0 +1,63 @@
+---
+/** The status: a small label with a dot that links to the looking-for page. */
+interface Props {
+  class?: string;
+}
+
+export const statusText = 'Open to new roles';
+
+const { class: className } = Astro.props;
+---
+
+<a
+  href="/looking-for"
+  class:list={[
+    'status inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/5 px-3 py-1 text-xs text-accent',
+    className,
+  ]}
+>
+  <span aria-hidden="true" class="dot relative size-1.5 rounded-full bg-accent"></span>
+  {statusText}
+</a>
+
+<style>
+  .status {
+    transition:
+      color 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .status:hover,
+  .status:focus-visible {
+    color: var(--color-paper);
+    border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  }
+
+  /* A soft ring grows from the dot and fades out. */
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--color-accent);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dot::after {
+      animation: status-ring 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+  }
+
+  @keyframes status-ring {
+    0% {
+      scale: 1;
+      opacity: 0.5;
+    }
+    60%,
+    100% {
+      scale: 3;
+      opacity: 0;
+    }
+  }
+</style>
