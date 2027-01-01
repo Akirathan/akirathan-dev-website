@@ -46,7 +46,7 @@ The bar at the top of each page that holds the site name and the main navigation
 _Avoid_: Header, navbar, top bar, menu
 
 **Status**:
-The small label "Open to new roles" with the dot, in the footer and in the hero of the landing
+The small label "Open to work" with the dot, in the footer and in the hero of the landing
 page.
 _Avoid_: Badge, pill
 
