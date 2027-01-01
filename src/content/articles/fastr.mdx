@@ -9,7 +9,7 @@ summary:
 draft: true
 ---
 
-Despite the popular understanding, the most difficult part of implementing an alternative
+Contrary to popular belief, the most difficult part of implementing an alternative
 interpreter of a programming language is not to re-implement its semantics, its standard
 library, or its optimizations. It is to make all the _native extensions_ work.
 
@@ -43,10 +43,10 @@ GNU-R:
 
 That is probably why the authors of R initially introduced functions like
 [DATAPTR](https://cran.r-project.org/doc/manuals/r-release/R-exts.html#Vector-accessor-functions)
-in the native extension API (today only `DATAPTR_RO`, `INTEGER` and friends are official). Those functions take the opaque `SEXP` pointer to a vector and return
-a pointer to `void`, which is supposed to point to the continuous region in memory. With a pointer
-to `void`, native extension authors are expected to do pointer arithmetic to read the data. A
-common pattern is:
+in the native extension API (today only `DATAPTR_RO`, `INTEGER` and friends are official). Those
+functions take the opaque `SEXP` pointer to a vector and return a pointer to `void`, which is
+supposed to point to the continuous region in memory. With that pointer, native extension authors
+are expected to do pointer arithmetic to read the data. A common pattern is:
 
 ```c
 void read_int_vector(SEXP vector) {
@@ -66,7 +66,7 @@ FastR's vectors live on the Java heap, so the native region is a mirror that has
 and kept in sync. FastR does it in
 [RIntVector$ToNative](https://github.com/oracle/fastr/blob/3ee714dfa568db8dae75e8d9f0b03ff450976074/com.oracle.truffle.r.runtime/src/com/oracle/truffle/r/runtime/data/RIntVector.java#L305-L315).
 
-The dire consequences are not only for alternative R implementations, but also for the GNU-R
+The consequences are dire not only for alternative R implementations, but also for the GNU-R
 authors themselves: vectors cannot load lazily, because all their data is expected to be in memory
 once `DATAPTR` returns. This is suboptimal, or even impossible, for big vectors or for vectors
 fetched from an external source.
@@ -74,10 +74,10 @@ fetched from an external source.
 ### What FastR did
 
 The answer of the R authors to this downside was
-[ALTREP](https://svn.r-project.org/R/branches/ALTREP/ALTREP.html), _Alternative Representation_.
-ALTREP is basically a new set of functions in the native extension API that allows a package to
+[ALTREP](https://svn.r-project.org/R/branches/ALTREP/ALTREP.html), _Alternative Representation_: a framework that lets a package supply its own representation of a vector.
+It is basically a new set of functions in the native extension API that allows a package to
 bypass `DATAPTR`, and therefore the unnecessary materialization of the data. To read the data of
-an integer vector with ALTREP implementation:
+an integer vector with an ALTREP implementation:
 
 ```c
 void read_int_vector_altrep(SEXP vector) {
@@ -90,8 +90,8 @@ void read_int_vector_altrep(SEXP vector) {
 
 I implemented ALTREP support in FastR during my internship at Oracle Labs. It touches the deepest
 parts of the runtime: every vector type, the native API, and the places where a vector crosses
-from the Java heap to native code. Moreover, it, obviously, increased compatibility. For example,
-package [vroom](https://vroom.tidyverse.org/) uses ALTREP extensively.
+from the Java heap to native code. It also, obviously, increased compatibility. For example,
+the [vroom](https://vroom.tidyverse.org/) package uses ALTREP extensively.
 
 ## data.table manipulates native memory directly
 
@@ -109,7 +109,7 @@ still held by the Java object, and the Java garbage collector keeps it alive.
 One example is a call to `memmove` on the pointer obtained from `DATAPTR` in
 [assign.c](https://github.com/Rdatatable/data.table/blob/8b201fd28f5d4afcc4be026a5d9eb4bb6dd62955/src/assign.c#L670-L713).
 The `memmove` removes a column by shifting the elements of the list by one. For the Java garbage
-collector to learn that the last element was removed, we had to patch it like this:
+collector to learn that the last element was removed, we had to patch the code like this:
 
 ```diff
 -                memmove((char *)DATAPTR(dt)+coln*size,
@@ -147,7 +147,7 @@ the `PROTECT(obj)` call ensures that `obj` will not be garbage collected.
 Nothing enforces this contract. No compiler error, no runtime error. So over time, package authors (by
 mistake, I assume) just allocated objects and used them without protecting them.
 Their packages worked, because the only place where the garbage collector runs is inside another
-allocation. So in GNU-R, the following snippet is perfectly safe:
+allocation. That makes the following snippet perfectly safe in GNU-R:
 
 ```c
 SEXP obj = allocVector(...);
@@ -161,26 +161,28 @@ objects are not garbage collected, even though they _should be_ according to the
 
 ### What FastR did
 
-Keep every object that was allocated in native code reachable from a GC root, that is, hold no
-weak references to it. See
+FastR keeps every object that was allocated in native code reachable from a GC root, that is,
+holds no weak references to it. See
 [`RFFIContext#registerReferenceUsedInNative`](https://github.com/oracle/fastr/blob/034fd27be855adb68ba556c37fe870ea4d7152be/com.oracle.truffle.r.runtime/src/com/oracle/truffle/r/runtime/ffi/RFFIContext.java#L115-L132)
 in the FastR sources.
 
 ## Takeaways
 
-**Compatibility** is measured not only by the percentage of the reference language semantics and
-syntax that your alternative implementation supports, or by the coverage of the official TCK, but,
-most importantly, by how many third-party tools, packages, and libraries your implementation
-supports without any workarounds required from the users. In FastR, we have, unfortunately, never
-been able to fully support [RStudio](https://posit.co/products/open-source/rstudio/), the most popular
-GUI tool for working with R.
+**Compatibility** is not measured only by the percentage of the reference language semantics and
+syntax that your alternative implementation supports, or by the coverage of the official TCK. Most
+importantly, it is measured by how many third-party tools, packages, and libraries your
+implementation supports without any workarounds required from the users. In FastR, we have,
+unfortunately, never been able to fully support
+[RStudio](https://posit.co/products/open-source/rstudio/), the most popular GUI tool for working
+with R.
 
-**Native extensions are evil.** Try to avoid native extensions at all costs. This can, however, be
+**Native extensions are evil.** Try to avoid them at all costs. This can, however, be
 decided only when you are creating a new language from scratch. If native extensions are
 inevitable, try to restrict them as much as possible. Everything that you expose to your users,
 either explicitly via an API, or implicitly by not imposing enough restrictions, will sooner or
-later be used by your users, and you will have to support it in the future.
+later be used by them, and you will have to support it in the future.
 
-Since around 2022, FastR is in maintenance mode. An unfortunate, but expectable event, given the
-last decade of hype and the migration of many data-analysis workflows to
-[Python](https://www.python.org/).
+---
+
+FastR has been in maintenance mode since around 2022. An unfortunate, but predictable event, given the
+last decade of hype about [Python](https://www.python.org/) and the migration of many data-analysis workflows to it.
