@@ -20,7 +20,7 @@ framework and backed by [Oracle Labs](https://labs.oracle.com/). Its goal is com
 reference implementation, [GNU-R](https://www.r-project.org/about.html). I worked on it from 2019
 to 2022.
 
-How do you measure compatibility with the reference implementation? An official _Test
+How do you measure compatibility with the reference implementation? An official _Technology
 Compatibility Kit_ (TCK) is a nice start, if there is one. But a TCK covers only the syntax and the
 semantics of the language. For some languages, like
 [ECMAScript](https://ecma-international.org/publications-and-standards/standards/ecma-262/) or
@@ -43,7 +43,7 @@ GNU-R:
 
 That is probably why the authors of R initially introduced functions like
 [DATAPTR](https://cran.r-project.org/doc/manuals/r-release/R-exts.html#Vector-accessor-functions)
-in the native extension API. Those functions take the opaque `SEXP` pointer to a vector and return
+in the native extension API (today only `DATAPTR_RO`, `INTEGER` and friends are official). Those functions take the opaque `SEXP` pointer to a vector and return
 a pointer to `void`, which is supposed to point to the continuous region in memory. With a pointer
 to `void`, native extension authors are expected to do pointer arithmetic to read the data. A
 common pattern is:
@@ -77,7 +77,7 @@ The answer of the R authors to this downside was
 [ALTREP](https://svn.r-project.org/R/branches/ALTREP/ALTREP.html), _Alternative Representation_.
 ALTREP is basically a new set of functions in the native extension API that allows a package to
 bypass `DATAPTR`, and therefore the unnecessary materialization of the data. To read the data of
-an integer vector via ALTREP:
+an integer vector with ALTREP implementation:
 
 ```c
 void read_int_vector_altrep(SEXP vector) {
@@ -123,16 +123,16 @@ collector to learn that the last element was removed, we had to patch it like th
                  SETLENGTH(dt, LENGTH(dt)-1);
 ```
 
-Note: The patch above is for `data.table` version `1.10.4`. The latest version, `1.18.6`, seems to have
+Note: The patch above is for `data.table` version `1.10.4`. The latest version, `1.18.6.1`, seems to have
 "fixed" this place, but the pattern appears elsewhere in the package.
 
 ## Packages that skip PROTECT
 
-GNU-R is single-threaded, with a sequential, reference-counting,
+GNU-R is single-threaded, with a sequential, generational,
 [stop-the-world garbage collector](https://cran.r-project.org/doc/manuals/r-release/R-exts.html#Garbage-Collection).
 Whenever you allocate a new object in native code, you are supposed to call the
 [PROTECT](https://cran.r-project.org/doc/manuals/r-release/R-exts.html#Garbage-Collection)
-function, which bumps the reference count of the object for the garbage collector (GC). In other
+function, which puts the object on a protection stack for the garbage collector (GC). In other
 words, in:
 
 ```c
@@ -144,8 +144,8 @@ the `PROTECT(obj)` call ensures that `obj` will not be garbage collected.
 
 ### Why it hurts
 
-Nothing enforces this contract. No linter, no runtime error. So over time, package authors (by
-mistake, I assume) just allocated objects and used them without bumping their reference count.
+Nothing enforces this contract. No compiler error, no runtime error. So over time, package authors (by
+mistake, I assume) just allocated objects and used them without protecting them.
 Their packages worked, because the only place where the garbage collector runs is inside another
 allocation. So in GNU-R, the following snippet is perfectly safe:
 
@@ -172,7 +172,7 @@ in the FastR sources.
 syntax that your alternative implementation supports, or by the coverage of the official TCK, but,
 most importantly, by how many third-party tools, packages, and libraries your implementation
 supports without any workarounds required from the users. In FastR, we have, unfortunately, never
-been able to support [RStudio](https://posit.co/products/open-source/rstudio/), the most popular
+been able to fully support [RStudio](https://posit.co/products/open-source/rstudio/), the most popular
 GUI tool for working with R.
 
 **Native extensions are evil.** Try to avoid native extensions at all costs. This can, however, be
