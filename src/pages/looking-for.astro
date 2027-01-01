@@ -1,0 +1,18 @@
+---
+import ArticleLayout from '@/layouts/ArticleLayout.astro';
+import { statusText } from '@/components/Status.astro';
+import { Content, frontmatter, getHeadings } from '@/content/looking-for.mdx';
+
+const { title, description } = frontmatter as { title: string; description: string };
+---
+
+<ArticleLayout
+  headings={getHeadings()}
+  title={title}
+  description={description}
+  eyebrow={statusText}
+  backHref="/"
+  backLabel="Back"
+>
+  <Content />
+</ArticleLayout>

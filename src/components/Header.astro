@@ -1,26 +1,20 @@
 ---
+import { statusText } from './Status.astro';
+
 const links = [
   { href: '/#work', label: 'Work', section: '/work' },
   { href: '/skills', label: 'Skills', section: '/skills' },
   { href: '/articles', label: 'Articles', section: '/articles' },
   { href: '/about', label: 'About', section: '/about' },
+  // The status links to the looking-for page on all screens.
+  { href: '/looking-for', label: statusText, section: '/looking-for', wideOnly: true },
   // The footer links to the contact page on all screens.
   { href: '/contact', label: 'Contact', section: '/contact', wideOnly: true },
-  { href: 'https://github.com/Akirathan', label: 'GitHub', external: true, wideOnly: true },
-  {
-    href: 'https://www.linkedin.com/in/pavel-marek-56a517140/',
-    label: 'LinkedIn',
-    external: true,
-    wideOnly: true,
-  },
 ];
 
 const path = Astro.url.pathname.replace(/\/$/, '');
 
-function isCurrent(section: string | undefined): boolean {
-  if (!section) {
-    return false;
-  }
+function isCurrent(section: string): boolean {
   return path === section || path.startsWith(`${section}/`);
 }
 ---
@@ -42,7 +36,6 @@ function isCurrent(section: string | undefined): boolean {
               href={l.href}
               class="transition-colors hover:text-paper aria-[current]:text-paper"
               aria-current={isCurrent(l.section) ? 'page' : undefined}
-              {...(l.external ? { target: '_blank', rel: 'noreferrer' } : {})}
             >
               {l.label}
             </a>

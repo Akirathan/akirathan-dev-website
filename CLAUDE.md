@@ -102,6 +102,11 @@ view the segments fill with a CSS animation when the card comes into view (an
 `IntersectionObserver` in `skills.astro` sets `data-inview` on the list item; the cards rise on
 the same signal), in the skill graph they fill when a skill node becomes a skill card.
 
+The looking-for page (`/looking-for`, `src/pages/looking-for.astro`) reads one MDX file,
+`src/content/looking-for.mdx`, in the standard article layout: the short facts are a list at the
+top of the body, and the motivation comes after them. The status (`Status.astro`, in the footer and in the
+hero of the landing page) links to it and holds the status text.
+
 Article pages with two or more `h2` headings get an outline in the left gutter from the `lg`
 breakpoint (`Outline.astro`, drawn by `src/gfx/outline.ts`): an SVG CPU with one wire per `h2`,
 45° turns. The `h3` items of an `h2` form a group (`hooks.outlineGroup`) that is open
