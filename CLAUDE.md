@@ -122,6 +122,10 @@ lights the wires, runs the pulses, and plays the shared `trace-border` (also use
 `SkillCard.astro`, defined in `global.css`).
 Every `h2` in an article links to itself (permalink, a gray `¶` on hover): the hast plugin
 `src/markdown/headingAnchors.ts`, registered on the `satteri()` processor in `astro.config.mjs`.
+The `h2` or `h3` that the hash of the URL points to is the target heading (`GLOSSARY.md`):
+`src/gfx/targetHeading.ts`, started in `ArticleLayout.astro`, sets `data-target` on it and, on
+each arrival, `data-pulse` when it is in view and the scroll is at rest. CSS in `global.css` runs
+one pulse below the heading text and keeps the section mark of an `h2` visible.
 
 `cad/*.fs` is the source of truth for custom features in the owner's Onshape documents.
 FeatureScript runs only on Onshape servers: compile it with the `onshape-fs` MCP server

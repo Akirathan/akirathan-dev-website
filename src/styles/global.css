@@ -177,6 +177,65 @@ h2:hover > .heading-anchor::before,
   opacity: 1;
 }
 
+/* The target heading (src/gfx/targetHeading.ts). Its section mark stays, from the width where
+   the left margin of the article has room for it. */
+@media (min-width: 52rem) {
+  h2[data-target] > .heading-anchor::before {
+    color: var(--color-accent);
+    opacity: 1;
+  }
+}
+
+/* One pulse runs along a line below the text of the target heading, then the line fades. */
+@keyframes target-pulse {
+  0% {
+    background-position:
+      -50% 50%,
+      0 50%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  65% {
+    background-position:
+      150% 50%,
+      0 50%;
+    opacity: 1;
+  }
+  100% {
+    background-position:
+      150% 50%,
+      0 50%;
+    opacity: 0;
+  }
+}
+
+:is(h2, h3)[data-target] {
+  position: relative;
+  width: fit-content;
+}
+
+:is(h2, h3)[data-target]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.1em;
+  height: 2px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(90deg, transparent, var(--color-paper), transparent) -50% 50% / 30% 100%
+      no-repeat,
+    linear-gradient(color-mix(in oklab, var(--color-accent) 80%, transparent)) 0 50% / 100% 1px
+      no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(h2, h3)[data-pulse]::after {
+    animation: target-pulse 1.4s linear;
+  }
+}
+
 /* Links that leave the site (src/markdown/externalLinks.ts). No underline at rest; on hover a
    drawn underline appears and a light pulse runs along it, in step with the arrow. Unlayered, so
    it wins over the typography `hover:underline`. */

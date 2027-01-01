@@ -4,6 +4,7 @@ import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import AuthorshipNote from '../components/AuthorshipNote.astro';
 import Outline from '../components/Outline.astro';
+import { attr, hooks } from '../dom';
 import { outlineSections, shouldOutlineBeVisible } from '../markdown/outlineSections';
 
 interface Props {
@@ -88,9 +89,31 @@ const morph = (part: string) =>
         {authorshipNote && <AuthorshipNote />}
         <slot name="header" />
       </header>
-      <div class="prose prose-lg prose-invert [--tw-prose-invert-body:var(--color-paper)] prose-headings:font-heading prose-headings:tracking-tight prose-h2:scroll-mt-6 prose-h3:scroll-mt-6 prose-a:text-accent prose-a:no-underline prose-a:hover:underline prose-blockquote:border-accent-dim prose-blockquote:text-muted prose-code:before:content-none prose-code:after:content-none max-w-none">
+      <div
+        {...attr(hooks.articleText)}
+        class="prose prose-lg prose-invert [--tw-prose-invert-body:var(--color-paper)] prose-headings:font-heading prose-headings:tracking-tight prose-h2:scroll-mt-6 prose-h3:scroll-mt-6 prose-a:text-accent prose-a:no-underline prose-a:hover:underline prose-blockquote:border-accent-dim prose-blockquote:text-muted prose-code:before:content-none prose-code:after:content-none max-w-none"
+      >
         <slot />
       </div>
     </article>
   </div>
 </BaseLayout>
+
+<script>
+  import { hooks, selector } from '../dom';
+  import { startTargetHeading } from '../gfx/targetHeading';
+
+  let dispose: (() => void) | null = null;
+
+  document.addEventListener('astro:page-load', () => {
+    const articleText = document.querySelector<HTMLElement>(selector(hooks.articleText));
+    if (articleText) {
+      dispose = startTargetHeading(articleText);
+    }
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    dispose?.();
+    dispose = null;
+  });
+</script>
