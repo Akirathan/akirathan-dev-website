@@ -60,6 +60,15 @@ The list of the headings of an article, beside the article text, with a CPU and 
 heading.
 _Avoid_: Table of contents, TOC, sidebar
 
+**Section mark**:
+The `¶` before a heading in an article, which links to that section.
+_Avoid_: Permalink, anchor, pilcrow, paragraph symbol
+
+**Target heading**:
+The heading that the hash of the URL points to. It is not always the heading of the section in
+view.
+_Avoid_: Active heading, current heading, selected heading
+
 ### Skills
 
 **Category**:
