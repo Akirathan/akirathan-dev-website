@@ -8,12 +8,12 @@ draft: true
 ---
 import Note from '@/components/mdx/Note.astro';
 
-[JPMS](???) was introduced in [JDK 9](???).
+[JPMS](https://openjdk.org/projects/jigsaw/spec/) was introduced in [JDK 9](https://openjdk.org/projects/jdk9/).
 It promises to help with better encapsulation at both compile time and run time.
 It has been a long time since the release of JDK 9, and JPMS is still not widely adopted.
 No wonder; non-modular applications keep working perfectly fine and the migration may be painful.
 
-A Java module is nothing more than a JAR archive with a [_module declaration_](???).
+A Java module is nothing more than a JAR archive with a [_module declaration_](https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html#jls-7.7).
 A module declaration is a special `module-info.java` file (compiled to `module-info.class`) that, as the name suggests, declares a module.
 In that declaration, you can:
 
@@ -43,14 +43,14 @@ Due to backward compatibility, this is still supported by the latest Java runtim
 
 In the following sections, I describe only a few of the pain points of modularizing a fat JAR in [Enso](/work/enso).
 
-In the end, my attempts to migrate Enso to JPMS turned out to be so involved that they evolved into a 50-minute talk at the [GeeCON Kraków 2024 conference](???).
+In the end, my attempts to migrate Enso to JPMS turned out to be so involved that they evolved into a 50-minute talk at the [GeeCON Kraków 2024 conference](https://2024.geecon.org/rwd-schedule/schedule-day-2).
 You can see the recording of the talk on [YouTube](https://www.youtube.com/watch?v=63yPccoPGDc&list=PLxZQe6I1pYpet-lLqg22YWMiANXGhJxCN&index=24&t=1712s).
 
 ## Split packages
 
-Two different modules in the same [module layer](???) cannot contain packages with the same name.
+Two different modules in the same [module layer](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ModuleLayer.html) cannot contain packages with the same name.
 This is an inherent limitation of JPMS, which is not present in other Java modular systems, like
-[OSGi](???) or [NetBeans Runtime Container](???).
+[OSGi](https://docs.osgi.org/specification/osgi.core/8.0.0/framework.module.html#framework.module.requiringbundles) or [NetBeans Runtime Container](https://netbeans.apache.org/tutorial/main/tutorials/nbm-runtime-container/).
 
 This is very typical when you want to unit test a package-private method.
 You define some `unit.test` module that tests the `impl` module, and in unit tests you usually want to call package-private methods from the implementation.
@@ -60,7 +60,7 @@ But this is illegal in JPMS - the JVM will refuse to boot.
 There are only two possible solutions to the _split package_ problem.
 The first one is almost straightforward - you just put all the same-named packages into a single module, either an existing one or a new one.
 But this is only possible if you are the owner of the code.
-If you are not, and you cannot change it, you must rely on patching the modules via [`--patch-module`](???).
+If you are not, and you cannot change it, you must rely on patching the modules via [`--patch-module`](https://openjdk.org/jeps/261#Patching-module-content).
 
 
 ## Are your dependencies modular?
@@ -68,7 +68,7 @@ If you are not, and you cannot change it, you must rely on patching the modules 
 That is, do they provide a sensible `module-info.class` file in their JAR archives?
 
 If not, it is likely you will have to use some of the _patching_ command line options in production, like `--add-opens` or `--add-exports`.
-A good example is the [Apache Arrow](??) library. It tries to reflectively access internals of the `java.nio` package in the `java.base` module - which now results in `InaccessibleObjectException`.
+A good example is the [Apache Arrow](https://arrow.apache.org/java/main/install.html#java-compatibility) library. It tries to reflectively access internals of the `java.nio` package in the `java.base` module - which now results in `InaccessibleObjectException`.
 
 ## Is your build tool module-aware?
 
