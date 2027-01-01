@@ -31,6 +31,11 @@ _Avoid_: Summary, key points
 A short text that is not a sentence: a chip, an eyebrow, a navigation item, or a meta line.
 _Avoid_: Caption, tag text, small text
 
+**Authorship note**:
+The one sentence near the title of a page with long text that says Pavel wrote the text, with a
+link to the full statement on the about page.
+_Avoid_: Disclaimer, AI badge, byline
+
 **Body font**:
 The one font family of the article text, the landing text, and the labels.
 _Avoid_: Text font, sans font, running font

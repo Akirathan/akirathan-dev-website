@@ -1,0 +1,27 @@
+---
+/**
+ * The authorship note (see `GLOSSARY.md`). The text is Pavel's: do not change it.
+ */
+import pencil from '@tabler/icons/outline/pencil.svg?raw';
+import { authorshipHref } from '../data/authorship';
+---
+
+<p class="mt-4">
+  <a
+    href={authorshipHref}
+    class="group inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/5 px-3.5 py-1 text-sm text-accent transition-colors hover:border-accent/70 hover:bg-accent/10 focus-visible:border-accent/70 focus-visible:bg-accent/10"
+  >
+    <span
+      aria-hidden="true"
+      class="size-4 shrink-0 [&>svg]:size-full [&>svg]:stroke-[1.75]"
+      set:html={pencil}
+    />
+    All text is written by me, not by AI
+    <span
+      aria-hidden="true"
+      class="motion-safe:transition-[translate] motion-safe:duration-300 motion-safe:group-hover:translate-x-0.5 motion-safe:group-focus-visible:translate-x-0.5"
+    >
+      →
+    </span>
+  </a>
+</p>

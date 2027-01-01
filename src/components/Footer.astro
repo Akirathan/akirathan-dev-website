@@ -1,5 +1,6 @@
 ---
 import github from '@tabler/icons/outline/brand-github.svg?raw';
+import { authorshipHref } from '../data/authorship';
 import { lastCommit } from '../data/build';
 import Status from './Status.astro';
 
@@ -42,7 +43,7 @@ const updated = lastCommit?.date.toLocaleDateString('en-GB', {
         <span aria-hidden="true" class="hidden sm:inline lg:hidden">
           ·
         </span>
-        <a href="/about#how-it-was-made">Written by me, built with Claude</a>
+        <a href={authorshipHref}>Written by me, built with Claude</a>
       </p>
       {lastCommit && (
         <p class="flex justify-center gap-2 text-xs lg:justify-end">

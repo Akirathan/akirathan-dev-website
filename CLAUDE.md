@@ -82,6 +82,11 @@ src/
   dom.ts             attribute names shared by markup and client scripts (hooks, states)
 ```
 
+Every page that uses `ArticleLayout.astro` shows the authorship note (`AuthorshipNote.astro`,
+term in `GLOSSARY.md`) below the title and the meta line. Only `/about` turns it off
+(`authorshipNote={false}`), because it holds the full statement. The note and the footer link
+share their target (`src/data/authorship.ts`). The text of the note is Pavel's.
+
 `/skills` has two views of the same markup (`hooks.skillsView` on the root, terms in
 `GLOSSARY.md`, decision in `docs/adr/0002-skill-graph.md`). The list view shows every skill as a
 card (`SkillCard.astro`) grouped by category, with the work entries that use it. The skill graph
