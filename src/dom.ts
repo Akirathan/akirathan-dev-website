@@ -37,6 +37,8 @@ export const hooks = {
   outlineGroup: 'data-outline-group',
   /** The wires of one outline item in the SVG; its value is the index of the item. */
   outlineWires: 'data-outline-wires',
+  /** The article text in `ArticleLayout.astro`. */
+  articleText: 'data-article-text',
 } as const;
 
 export const states = {
@@ -58,6 +60,10 @@ export const states = {
   flash: 'data-flash',
   /** The skill graph reads the natural sizes of its nodes. */
   measure: 'data-measure',
+  /** The target heading: the hash of the URL points to it. */
+  target: 'data-target',
+  /** The pulse below the target heading runs. */
+  pulse: 'data-pulse',
 } as const;
 
 type Hook = (typeof hooks)[keyof typeof hooks];
