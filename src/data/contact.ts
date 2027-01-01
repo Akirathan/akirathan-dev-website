@@ -29,18 +29,12 @@ export const contactItems: ContactItem[] = [
     side: 'left',
   },
   {
-    label: 'Languages',
-    icon: 'languages',
-    value: ['English: professional', 'German: B2', 'Czech: native'],
-    side: 'left',
-  },
-  {
     label: 'LinkedIn',
     icon: 'linkedin',
     value: 'in/pavel-marek-56a517140',
     href: 'https://www.linkedin.com/in/pavel-marek-56a517140/',
     external: true,
-    side: 'right',
+    side: 'left',
   },
   {
     label: 'Location',
@@ -52,6 +46,12 @@ export const contactItems: ContactItem[] = [
     label: 'Time zone',
     icon: 'timezone',
     value: ['CET (UTC+1)', 'CEST (UTC+2) in summer'],
+    side: 'right',
+  },
+  {
+    label: 'Languages',
+    icon: 'languages',
+    value: ['English: professional', 'German: B2', 'Czech: native'],
     side: 'right',
   },
 ];
