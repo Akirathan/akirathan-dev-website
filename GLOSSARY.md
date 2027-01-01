@@ -24,8 +24,8 @@ A short text that is not a sentence: a chip, an eyebrow, a navigation item, or a
 _Avoid_: Caption, tag text, small text
 
 **Authorship note**:
-The short label on a page with long text that says Pavel wrote the text, with a link to the full
-statement on the about page.
+The one sentence near the title of a page with long text that says Pavel wrote the text, with a
+link to the full statement on the about page.
 _Avoid_: Disclaimer, AI badge, byline
 
 **Body font**:
