@@ -3,8 +3,23 @@ tagline: Implemented it, not only used it.
 draft: true
 ---
 
-> Draft. Pavel will expand this page.
+I worked on [FastR](/articles/fastr), an alternative R implementation on GraalVM, at [Oracle Labs](/work/oracle-labs).
+As such, I am not an average user of R, but I have a different perspective on it.
 
-- I worked on [FastR](/articles/fastr), an alternative R implementation on GraalVM, at Oracle Labs.
-- The hard part of an alternative R is not the language. It is the native extensions.
-- Opinion to write: R as a language versus R as an ecosystem.
+From the perspective of a software engineer rather than a data analyst, R is very interesting language.
+I will only list few surprises for anybody familiar with other mainstream languages:
+- R is very functional:
+  - everything is an expression with a return value.
+  - every expression is a function call, even the curly braces for defining a body of a function.
+  - almost every user-facing object is immutable, except for [env](???) - a mutable hash map.
+- R is very dynamic:
+  - code is treated almost exactly like data - this is an inspiration from [Lisp](???).
+  - you can reassign or hide every symbol, including builtin functions.
+  - you can even change local variable assignments of your caller.
+- R tries to be objective:
+  - There are three different object-oriented frameworks in the "standard library" - [S3](???), [S4](???), and [RC](???).
+  - There is even another object-oriented framework in an extension library - [R6](???) used widely in the ecosystem.
+
+`R` originates from `S`, which dates back to 1970s.
+S was originally just a glue code to bind Fortran functions, and later C functions, and call them from a high-level, interactive, garbage-collected language.
+Pretty much whatever [Python](???) is used for now.
