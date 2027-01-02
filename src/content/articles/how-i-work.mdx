@@ -3,9 +3,8 @@ title: How I work
 tagline: How I decide what to build and how.
 order: 1
 summary:
-  - Pragmatic. The right tool for the job, not the hyped one.
+  - Pragmatic; The right tool for the job, not the hyped one.
   - Not attached to any language. I switch when it makes sense.
-  - Open source whenever I can.
 draft: true
 ---
 
@@ -14,10 +13,11 @@ draft: true
 I try to pick the right tool for the job rather than the hyped one. That applies to languages,
 frameworks, infrastructure, and AI alike.
 
-## Not attached to a language
+## Not attached to a technology
 
-I have shipped production code in Java, Scala, R, C, C++, TypeScript, and Liquid. I use whatever
-fits the problem and switch when it makes sense.
+I have shipped production code in Java, Scala, Python, C, C++, TypeScript, and Liquid.
+I use whatever fits the problem and switch when it makes sense.
+I don't have a strong connection towards any single technology.
 
 ## Open source
 
@@ -30,8 +30,8 @@ I contribute to open source whenever I can. All of my work at Enso is public.
 - Don't include unnecessary dependencies.
 - If something can be easily done by the standard library, do it via the standard library.
 
-I have seen bringing [AKKA Http library](???) for one HTTP request.
-Which means that in order to make that request, the JVM needs to load cca 2000 classes.
+I have seen bringing [Akka HTTP library](https://doc.akka.io/docs/akka-http/current/introduction.html) for one HTTP request.
+Which means that in order to make that request, the JVM needs to load about 2000 classes.
 I removed that dependency, made the request via standard library, and cut down the number of loaded classes to cca 10.
 
 ### Simple code
@@ -46,6 +46,7 @@ I love automated tests on every level.
 There is no better feeling than to have a failing test now passing.
 I love increasing test coverage: and I don't mean that by lines of code - that metric is almost irrelevant.
 In [Enso](/work/enso), I have introduced _parametric testing_ when I was working on the equality semantics in the language.
+See [PR #3878 - All Enso objects are hasheable](https://github.com/enso-org/enso/pull/3878).
 I don't like bugs.
 Even worse than bugs are bugs that surfaces late in production.
 I like reliable software.
